@@ -5,12 +5,13 @@ import {
 } from '@/services/firestore.service';
 import type { Report, ReportCategory, Sighting } from '@shared/types';
 import { ReportsMapView } from '@/components/GoogleMapsWidgets';
-import { LoadingState } from '@/components/States';
+import { LoadingState, ServiceNotice } from '@/components/States';
 
 export function MapPage() {
   const [reports, setReports] = useState<Report[]>([]);
   const [sightings, setSightings] = useState<Sighting[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [category, setCategory] = useState<ReportCategory | 'all'>('all');
   const [areaFilter, setAreaFilter] = useState('');
   const [timeWindowHours, setTimeWindowHours] = useState<number>(0);
@@ -19,6 +20,7 @@ export function MapPage() {
     let active = true;
     async function load() {
       setLoading(true);
+      setLoadError(null);
       try {
         const [rRes, sRes] = await Promise.all([
           fetchReportsPage({ pageSize: 50 }),
@@ -27,6 +29,14 @@ export function MapPage() {
         if (!active) return;
         setReports(rRes.reports);
         setSightings(sRes);
+      } catch (err) {
+        if (active) {
+          setLoadError(
+            err instanceof Error
+              ? err.message
+              : 'Failed to load map markers from Firestore.',
+          );
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -119,6 +129,14 @@ export function MapPage() {
           <option value={720}>Last 30 Days</option>
         </select>
       </div>
+
+      {loadError && (
+        <ServiceNotice
+          kind="warning"
+          title="Could not load Firestore markers"
+          message={`${loadError} Ensure Cloud Firestore is enabled and firestore.rules / firestore.indexes.json are deployed (npx firebase-tools deploy --only firestore).`}
+        />
+      )}
 
       {loading ? (
         <LoadingState label="Loading map markers..." />

@@ -24,6 +24,7 @@ export function NotificationsPage() {
 
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [prefs, setPrefs] = useState<AlertPreferences>(
     profile?.alertPreferences ?? DEFAULT_ALERT_PREFERENCES,
   );
@@ -41,8 +42,14 @@ export function NotificationsPage() {
       return;
     }
     setLoading(true);
+    setLoadError(null);
     fetchUserNotifications(user.uid)
       .then(setNotifications)
+      .catch((err) => {
+        setLoadError(
+          err instanceof Error ? err.message : 'Failed to load notifications.',
+        );
+      })
       .finally(() => setLoading(false));
   }, [user]);
 
@@ -123,6 +130,14 @@ export function NotificationsPage() {
             Targeted community alerts, private match notifications, sightings, and claim reviews.
           </p>
         </div>
+
+        {loadError && (
+          <ServiceNotice
+            kind="warning"
+            title="Could not load Firestore notifications"
+            message={`${loadError} Ensure Cloud Firestore is enabled and firestore.rules / firestore.indexes.json are deployed.`}
+          />
+        )}
 
         {loading ? (
           <LoadingState label="Loading notifications..." />

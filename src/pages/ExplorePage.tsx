@@ -14,7 +14,7 @@ import type {
 } from '@shared/types';
 import { fetchReportsPage } from '@/services/firestore.service';
 import { ReportCard } from '@/components/ReportCard';
-import { EmptyState, LoadingState } from '@/components/States';
+import { EmptyState, LoadingState, ServiceNotice } from '@/components/States';
 
 export function ExplorePage() {
   const [reports, setReports] = useState<Report[]>([]);
@@ -22,6 +22,7 @@ export function ExplorePage() {
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const [category, setCategory] = useState<ReportCategory | 'all'>('all');
   const [reportType, setReportType] = useState<ReportType | 'all'>('all');
@@ -43,6 +44,7 @@ export function ExplorePage() {
 
   const loadInitial = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const res = await fetchReportsPage({
         category,
@@ -54,6 +56,12 @@ export function ExplorePage() {
       setReports(res.reports);
       setCursor(res.lastDoc);
       setHasMore(res.hasMore);
+    } catch (err) {
+      setLoadError(
+        err instanceof Error
+          ? err.message
+          : 'Failed to load reports from Firestore.',
+      );
     } finally {
       setLoading(false);
     }
@@ -230,6 +238,14 @@ export function ExplorePage() {
           </div>
         </div>
       </section>
+
+      {loadError && (
+        <ServiceNotice
+          kind="warning"
+          title="Could not query Firestore reports"
+          message={`${loadError} Ensure Cloud Firestore is enabled and firestore.rules / firestore.indexes.json are deployed (npx firebase-tools deploy --only firestore).`}
+        />
+      )}
 
       {loading ? (
         <LoadingState label="Searching reports..." />

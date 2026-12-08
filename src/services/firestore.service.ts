@@ -71,10 +71,26 @@ export async function updateAlertPreferences(
   prefs: AlertPreferences,
 ): Promise<void> {
   if (!db) throw new Error('Firestore is not configured.');
-  await updateDoc(doc(db, 'users', uid), {
-    alertPreferences: prefs,
-    updatedAt: new Date().toISOString(),
-  });
+  const cleanPrefs: AlertPreferences = {
+    enabled: prefs.enabled,
+    categories: prefs.categories,
+    centerLat: prefs.centerLat,
+    centerLng: prefs.centerLng,
+    locationLabel: prefs.locationLabel,
+    radiusKm: prefs.radiusKm,
+    pushEnabled: prefs.pushEnabled,
+    maxAlertsPerDay: prefs.maxAlertsPerDay,
+    ...(prefs.fcmToken ? { fcmToken: prefs.fcmToken } : {}),
+  };
+  await setDoc(
+    doc(db, 'users', uid),
+    {
+      uid,
+      alertPreferences: cleanPrefs,
+      updatedAt: new Date().toISOString(),
+    },
+    { merge: true },
+  );
 }
 
 export interface ReportFilterOptions {

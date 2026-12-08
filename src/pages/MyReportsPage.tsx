@@ -30,6 +30,7 @@ export function MyReportsPage() {
   const [submittedClaims, setSubmittedClaims] = useState<Claim[]>([]);
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) {
@@ -37,6 +38,7 @@ export function MyReportsPage() {
       return;
     }
     setLoading(true);
+    setLoadError(null);
     Promise.all([
       fetchMyReports(user.uid),
       fetchIncomingClaims(user.uid),
@@ -46,6 +48,11 @@ export function MyReportsPage() {
         setReports(r);
         setIncomingClaims(ic);
         setSubmittedClaims(sc);
+      })
+      .catch((err) => {
+        setLoadError(
+          err instanceof Error ? err.message : 'Failed to load your reports.',
+        );
       })
       .finally(() => setLoading(false));
   }, [user]);
@@ -117,6 +124,13 @@ export function MyReportsPage() {
 
   return (
     <div className="space-y-10">
+      {loadError && (
+        <ServiceNotice
+          kind="warning"
+          title="Could not load Firestore reports & claims"
+          message={`${loadError} Ensure Cloud Firestore is enabled and firestore.rules / firestore.indexes.json are deployed.`}
+        />
+      )}
       <div>
         <h1 className="text-2xl font-bold text-slate-900">My Reports &amp; Claims</h1>
         <p className="text-sm text-slate-600">

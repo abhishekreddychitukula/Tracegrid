@@ -28,7 +28,7 @@ import { ClaimModal } from '@/components/ClaimModal';
 import { ReportsMapView } from '@/components/GoogleMapsWidgets';
 import { MatchExplanationCard } from '@/components/MatchExplanationCard';
 import { SightingModal } from '@/components/SightingModal';
-import { EmptyState, LoadingState } from '@/components/States';
+import { EmptyState, LoadingState, ServiceNotice } from '@/components/States';
 
 export function ReportDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -39,6 +39,7 @@ export function ReportDetailPage() {
   const [sightings, setSightings] = useState<Sighting[]>([]);
   const [matches, setMatches] = useState<MatchResult[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [sightingOpen, setSightingOpen] = useState(
     searchParams.get('action') === 'sighting',
   );
@@ -49,6 +50,7 @@ export function ReportDetailPage() {
     let active = true;
     async function load() {
       setLoading(true);
+      setLoadError(null);
       try {
         const [r, s, m] = await Promise.all([
           fetchReportById(id!),
@@ -59,6 +61,12 @@ export function ReportDetailPage() {
         setReport(r);
         setSightings(s);
         setMatches(m);
+      } catch (err) {
+        if (active) {
+          setLoadError(
+            err instanceof Error ? err.message : 'Failed to load report details.',
+          );
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -71,6 +79,21 @@ export function ReportDetailPage() {
 
   if (loading) {
     return <LoadingState label="Loading report details..." />;
+  }
+
+  if (loadError) {
+    return (
+      <div className="space-y-4">
+        <ServiceNotice
+          kind="warning"
+          title="Could not load report from Firestore"
+          message={`${loadError} Ensure Cloud Firestore is created and firestore.rules / firestore.indexes.json are deployed (npx firebase-tools deploy --only firestore).`}
+        />
+        <Link to="/explore" className="btn-secondary">
+          Back to Explore
+        </Link>
+      </div>
+    );
   }
 
   if (!report) {
