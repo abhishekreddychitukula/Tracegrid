@@ -50,7 +50,7 @@ function parseAndInjectEnv(filePath: string): void {
       val = stripMatchingQuotes(val);
     }
 
-    if (key && !process.env[key]) {
+    if (key) {
       process.env[key] = val;
     }
   }
