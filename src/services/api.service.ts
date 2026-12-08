@@ -1,4 +1,4 @@
-import { auth } from '@/config/firebase';
+import { auth } from "@/config/firebase";
 import type {
   Claim,
   ClaimAnswer,
@@ -17,17 +17,17 @@ import type {
   UrgencyLevel,
   VerificationQuestion,
   VerificationQuestionWithAnswer,
-} from '@shared/types';
+} from "@shared/types";
 
 const API_BASE = (
   import.meta.env.API_BASE_URL ||
-  import.meta.env.VITE_API_BASE_URL ||
-  '/api'
-).replace(/\/$/, '');
+  import.meta.env.API_BASE_URL ||
+  "/api"
+).replace(/\/$/, "");
 
 async function getAuthHeaders(): Promise<Record<string, string>> {
   const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
+    "Content-Type": "application/json",
   };
   const currentUser = auth?.currentUser;
   if (currentUser) {
@@ -37,7 +37,10 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
   return headers;
 }
 
-async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+async function apiRequest<T>(
+  path: string,
+  options: RequestInit = {},
+): Promise<T> {
   const headers = await getAuthHeaders();
   const response = await fetch(`${API_BASE}${path}`, {
     ...options,
@@ -49,7 +52,9 @@ async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T
 
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(payload.error || `Request failed with status ${response.status}`);
+    throw new Error(
+      payload.error || `Request failed with status ${response.status}`,
+    );
   }
   return payload as T;
 }
@@ -59,7 +64,7 @@ export async function checkApiHealth(): Promise<{
   geminiConfigured: boolean;
   timestamp: string;
 }> {
-  return apiRequest('/health', { method: 'GET' });
+  return apiRequest("/health", { method: "GET" });
 }
 
 export async function analyzeImageApi(input: {
@@ -69,8 +74,8 @@ export async function analyzeImageApi(input: {
   mimeType?: string;
   userDescription?: string;
 }): Promise<ImageAnalysisResult> {
-  return apiRequest('/analyze-image', {
-    method: 'POST',
+  return apiRequest("/analyze-image", {
+    method: "POST",
     body: JSON.stringify(input),
   });
 }
@@ -90,8 +95,8 @@ export async function runAiSearchApi(input: {
   results: MatchResult[];
   evaluatedCount: number;
 }> {
-  return apiRequest('/ai-search', {
-    method: 'POST',
+  return apiRequest("/ai-search", {
+    method: "POST",
     body: JSON.stringify(input),
   });
 }
@@ -114,8 +119,8 @@ export async function createReportApi(input: {
   matches: MatchResult[];
   notifiedAlertUsers: number;
 }> {
-  return apiRequest('/reports', {
-    method: 'POST',
+  return apiRequest("/reports", {
+    method: "POST",
     body: JSON.stringify(input),
   });
 }
@@ -125,7 +130,7 @@ export async function updateReportStatusApi(
   status: ReportStatus,
 ): Promise<{ report: Report }> {
   return apiRequest(`/reports/${reportId}/status`, {
-    method: 'PATCH',
+    method: "PATCH",
     body: JSON.stringify({ status }),
   });
 }
@@ -134,7 +139,7 @@ export async function fetchVerificationQuestionsApi(
   reportId: string,
 ): Promise<{ questions: VerificationQuestion[] }> {
   return apiRequest(`/reports/${reportId}/verification-questions`, {
-    method: 'GET',
+    method: "GET",
   });
 }
 
@@ -150,7 +155,7 @@ export async function submitSightingApi(
   },
 ): Promise<{ sighting: Sighting }> {
   return apiRequest(`/reports/${reportId}/sightings`, {
-    method: 'POST',
+    method: "POST",
     body: JSON.stringify(input),
   });
 }
@@ -166,18 +171,18 @@ export async function submitClaimApi(
   },
 ): Promise<{ claim: Claim }> {
   return apiRequest(`/reports/${reportId}/claims`, {
-    method: 'POST',
+    method: "POST",
     body: JSON.stringify(input),
   });
 }
 
 export async function reviewClaimApi(
   claimId: string,
-  decision: Extract<ClaimStatus, 'approved' | 'rejected' | 'escalated'>,
+  decision: Extract<ClaimStatus, "approved" | "rejected" | "escalated">,
   reviewNotes?: string,
 ): Promise<{ claim: Claim }> {
   return apiRequest(`/claims/${claimId}/review`, {
-    method: 'PATCH',
+    method: "PATCH",
     body: JSON.stringify({ decision, reviewNotes }),
   });
 }

@@ -1,21 +1,21 @@
-import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
-import { storage } from '@/config/firebase';
-import type { ImageReferenceType, ReportImage } from '@shared/types';
+import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
+import { storage } from "@/config/firebase";
+import type { ImageReferenceType, ReportImage } from "@shared/types";
 
 const ALLOWED_IMAGE_TYPES = new Set([
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-  'image/gif',
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
 ]);
 const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 
 export function validateImageFile(file: File): void {
   if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
-    throw new Error('Only JPEG, PNG, WebP, or GIF images are permitted.');
+    throw new Error("Only JPEG, PNG, WebP, or GIF images are permitted.");
   }
   if (file.size > MAX_UPLOAD_BYTES) {
-    throw new Error('Image exceeds the 8 MB upload limit.');
+    throw new Error("Image exceeds the 8 MB upload limit.");
   }
 }
 
@@ -32,13 +32,13 @@ export async function fileToResizedBase64(
   const dataUrl = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error('Could not read image file.'));
+    reader.onerror = () => reject(new Error("Could not read image file."));
     reader.readAsDataURL(file);
   });
 
-  if (typeof Image === 'undefined') {
+  if (typeof Image === "undefined") {
     return {
-      base64: dataUrl.replace(/^data:[^;]+;base64,/, ''),
+      base64: dataUrl.replace(/^data:[^;]+;base64,/, ""),
       mimeType: file.type,
       dataUrl,
     };
@@ -50,30 +50,33 @@ export async function fileToResizedBase64(
       const scale = Math.min(1, maxDimension / Math.max(img.width, img.height));
       const width = Math.max(1, Math.round(img.width * scale));
       const height = Math.max(1, Math.round(img.height * scale));
-      const canvas = document.createElement('canvas');
+      const canvas = document.createElement("canvas");
       canvas.width = width;
       canvas.height = height;
-      const ctx = canvas.getContext('2d');
+      const ctx = canvas.getContext("2d");
       if (!ctx) {
         resolve({
-          base64: dataUrl.replace(/^data:[^;]+;base64,/, ''),
+          base64: dataUrl.replace(/^data:[^;]+;base64,/, ""),
           mimeType: file.type,
           dataUrl,
         });
         return;
       }
       ctx.drawImage(img, 0, 0, width, height);
-      const outMime = file.type === 'image/png' && quality >= 0.8 ? 'image/png' : 'image/jpeg';
+      const outMime =
+        file.type === "image/png" && quality >= 0.8
+          ? "image/png"
+          : "image/jpeg";
       const compressedUrl = canvas.toDataURL(outMime, quality);
       resolve({
-        base64: compressedUrl.replace(/^data:[^;]+;base64,/, ''),
+        base64: compressedUrl.replace(/^data:[^;]+;base64,/, ""),
         mimeType: outMime,
         dataUrl: compressedUrl,
       });
     };
     img.onerror = () =>
       resolve({
-        base64: dataUrl.replace(/^data:[^;]+;base64,/, ''),
+        base64: dataUrl.replace(/^data:[^;]+;base64,/, ""),
         mimeType: file.type,
         dataUrl,
       });
@@ -82,7 +85,7 @@ export async function fileToResizedBase64(
 }
 
 export async function uploadImageToStorage(
-  folder: 'reports' | 'sightings' | 'claims',
+  folder: "reports" | "sightings" | "claims",
   uid: string,
   file: File,
   referenceType: ImageReferenceType,
@@ -90,12 +93,12 @@ export async function uploadImageToStorage(
   validateImageFile(file);
 
   const useInlineOnly =
-    (import.meta.env.USE_INLINE_IMAGES ||
-      import.meta.env.VITE_USE_INLINE_IMAGES) === 'true';
+    (import.meta.env.USE_INLINE_IMAGES || import.meta.env.USE_INLINE_IMAGES) ===
+    "true";
 
   if (storage && !useInlineOnly) {
     try {
-      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 64);
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 64);
       const storagePath = `${folder}/${uid}/${Date.now()}_${safeName}`;
       const storageRef = ref(storage, storagePath);
 
@@ -121,9 +124,9 @@ export async function uploadImageToStorage(
 
 export async function dataUrlToFile(
   dataUrl: string,
-  filename = 'sketch.png',
+  filename = "sketch.png",
 ): Promise<File> {
   const res = await fetch(dataUrl);
   const blob = await res.blob();
-  return new File([blob], filename, { type: blob.type || 'image/png' });
+  return new File([blob], filename, { type: blob.type || "image/png" });
 }
