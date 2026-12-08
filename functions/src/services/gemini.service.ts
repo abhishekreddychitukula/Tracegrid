@@ -42,8 +42,13 @@ function getGeminiClient(): { client: GoogleGenAI; model: string } {
       503,
     );
   }
+  const useVertexAi =
+    process.env.GEMINI_VERTEXAI === 'true' || apiKey.startsWith('AQ.');
   const model = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
-  return { client: new GoogleGenAI({ apiKey }), model };
+  return {
+    client: new GoogleGenAI(useVertexAi ? { apiKey, vertexai: true } : { apiKey }),
+    model,
+  };
 }
 
 function buildCategoryPrompt(
