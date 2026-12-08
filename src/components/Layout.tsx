@@ -38,30 +38,30 @@ export function Layout({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50">
+    <div className="flex min-h-screen flex-col bg-[#F7F7F5]">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-brand-600 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[#111315] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
       >
         Skip to main content
       </a>
 
-      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-[#E6E5E0] bg-[#F7F7F5]/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-6">
             <Link
               to="/"
-              className="flex items-center gap-2.5 text-slate-900 hover:opacity-90"
+              className="flex items-center gap-2.5 text-[#111315] hover:opacity-90"
             >
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-600 text-white shadow-sm">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#111315] text-teal-400 shadow-sm">
                 <Radar className="h-5 w-5" aria-hidden="true" />
               </div>
               <div>
-                <span className="block text-base font-bold tracking-tight text-slate-900">
+                <span className="block font-display text-base font-extrabold tracking-tight text-[#111315]">
                   TRACEGRID
                 </span>
-                <span className="hidden text-[10px] font-medium uppercase tracking-wider text-slate-500 sm:block">
-                  Unified Recovery Network
+                <span className="hidden font-mono text-[10px] font-medium uppercase tracking-wider text-[#525866] sm:block">
+                  Recovery Intelligence
                 </span>
               </div>
             </Link>
@@ -74,8 +74,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   className={({ isActive }) =>
                     `inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition ${
                       isActive
-                        ? 'bg-brand-50 text-brand-700'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                        ? 'bg-[#111315] text-white'
+                        : 'text-[#525866] hover:bg-[#EAE8E1] hover:text-[#111315]'
                     }`
                   }
                 >
@@ -123,7 +123,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {mobileOpen && (
           <nav
             aria-label="Mobile navigation"
-            className="border-t border-slate-200 bg-white px-4 py-3 lg:hidden"
+            className="border-t border-[#E6E5E0] bg-white px-4 py-3 lg:hidden"
           >
             <div className="grid grid-cols-2 gap-1.5">
               {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
@@ -134,8 +134,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   className={({ isActive }) =>
                     `flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium ${
                       isActive
-                        ? 'bg-brand-50 text-brand-700'
-                        : 'text-slate-700 hover:bg-slate-100'
+                        ? 'bg-[#111315] text-white'
+                        : 'text-[#525866] hover:bg-[#F7F7F5]'
                     }`
                   }
                 >
@@ -144,7 +144,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 </NavLink>
               ))}
             </div>
-            <div className="mt-3 border-t border-slate-200 pt-3">
+            <div className="mt-3 border-t border-[#E6E5E0] pt-3">
               {user ? (
                 <button
                   type="button"
@@ -185,8 +185,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {children}
       </main>
 
-      <footer className="border-t border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-3 px-4 py-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:px-6 lg:px-8">
+      <footer className="border-t border-[#E6E5E0] bg-white">
+        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-3 px-4 py-6 text-xs text-[#525866] sm:flex-row sm:items-center sm:px-6 lg:px-8">
           <p>
             TRACEGRID — Unified community recovery network for belongings, vehicles, and pets.
           </p>

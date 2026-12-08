@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   Briefcase,
@@ -39,10 +39,23 @@ export function ReportWizardPage() {
   const { user } = useAuth();
   const { pushToast } = useToast();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
-  const [category, setCategory] = useState<ReportCategory>('belongings');
-  const [reportType, setReportType] = useState<ReportType>('lost');
-  const [urgency, setUrgency] = useState<UrgencyLevel>('normal');
+  const initialCategoryParam = searchParams.get('category');
+  const initialCategory: ReportCategory =
+    initialCategoryParam === 'vehicles' || initialCategoryParam === 'pets'
+      ? initialCategoryParam
+      : 'belongings';
+  const initialDefaultType =
+    CATEGORY_DEFINITIONS[initialCategory].validReportTypes[0];
+
+  const [category, setCategory] = useState<ReportCategory>(initialCategory);
+  const [reportType, setReportType] = useState<ReportType>(initialDefaultType);
+  const [urgency, setUrgency] = useState<UrgencyLevel>(
+    CATEGORY_DEFINITIONS[initialCategory].defaultUrgencyByType[
+      initialDefaultType
+    ] ?? 'normal',
+  );
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [attributes, setAttributes] = useState<ReportAttributes>({});

@@ -6,6 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { ReportCard } from '../src/components/ReportCard';
 import { MatchExplanationCard } from '../src/components/MatchExplanationCard';
+import { HeroRecoverySimulator } from '../src/components/HeroRecoverySimulator';
 import { ReportWizardPage } from '../src/pages/ReportWizardPage';
 import { AuthProvider } from '../src/context/AuthContext';
 import { ToastProvider } from '../src/context/ToastContext';
@@ -112,5 +113,16 @@ describe('6 & UI Verification: Unified Report Card, Explainable Match, Dynamic W
     expect(rules).toContain('match /auditLogs/{logId}');
     expect(rules).toContain('allow write: if false;');
     expect(rules).toContain('match /imageAnalysisCache/{hash}');
+  });
+
+  it('cycles and switches scenarios in HeroRecoverySimulator', async () => {
+    const user = userEvent.setup();
+    render(<HeroRecoverySimulator />);
+
+    expect(screen.getByText(/Navy Canvas Backpack/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Vehicles' }));
+    expect(screen.getByText(/Matte Grey Yamaha MT-07/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Pets' }));
+    expect(screen.getByText(/Golden Retriever/i)).toBeInTheDocument();
   });
 });
