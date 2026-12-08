@@ -34,19 +34,26 @@ export function DashboardPage() {
     async function load() {
       setLoading(true);
       try {
-        const [reportsRes, alertsRes, sightingsRes, claimsRes] = await Promise.all([
-          fetchReportsPage({ pageSize: 18 }),
-          fetchActiveCommunityAlerts(),
-          fetchRecentSightings(6),
-          user ? fetchIncomingClaims(user.uid) : Promise.resolve([]),
-        ]);
+        const [reportsRes, alertsRes, sightingsRes, claimsRes] =
+          await Promise.allSettled([
+            fetchReportsPage({ pageSize: 18 }),
+            fetchActiveCommunityAlerts(),
+            fetchRecentSightings(6),
+            user ? fetchIncomingClaims(user.uid) : Promise.resolve([]),
+          ]);
         if (!active) return;
-        setReports(reportsRes.reports);
-        setAlerts(alertsRes);
-        setSightings(sightingsRes);
-        setClaims(claimsRes);
-      } catch {
-        // Handled cleanly via empty states
+        if (reportsRes.status === 'fulfilled') {
+          setReports(reportsRes.value.reports);
+        }
+        if (alertsRes.status === 'fulfilled') {
+          setAlerts(alertsRes.value);
+        }
+        if (sightingsRes.status === 'fulfilled') {
+          setSightings(sightingsRes.value);
+        }
+        if (claimsRes.status === 'fulfilled') {
+          setClaims(claimsRes.value);
+        }
       } finally {
         if (active) setLoading(false);
       }

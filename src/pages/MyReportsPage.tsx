@@ -39,20 +39,37 @@ export function MyReportsPage() {
     }
     setLoading(true);
     setLoadError(null);
-    Promise.all([
+    Promise.allSettled([
       fetchMyReports(user.uid),
       fetchIncomingClaims(user.uid),
       fetchSubmittedClaims(user.uid),
     ])
-      .then(([r, ic, sc]) => {
-        setReports(r);
-        setIncomingClaims(ic);
-        setSubmittedClaims(sc);
-      })
-      .catch((err) => {
-        setLoadError(
-          err instanceof Error ? err.message : 'Failed to load your reports.',
-        );
+      .then(([rRes, icRes, scRes]) => {
+        const errors: string[] = [];
+        if (rRes.status === 'fulfilled') {
+          setReports(rRes.value);
+        } else {
+          errors.push(
+            rRes.reason instanceof Error ? rRes.reason.message : 'Could not load reports.',
+          );
+        }
+        if (icRes.status === 'fulfilled') {
+          setIncomingClaims(icRes.value);
+        } else {
+          errors.push(
+            icRes.reason instanceof Error ? icRes.reason.message : 'Could not load incoming claims.',
+          );
+        }
+        if (scRes.status === 'fulfilled') {
+          setSubmittedClaims(scRes.value);
+        } else {
+          errors.push(
+            scRes.reason instanceof Error ? scRes.reason.message : 'Could not load submitted claims.',
+          );
+        }
+        if (errors.length > 0) {
+          setLoadError(errors[0]);
+        }
       })
       .finally(() => setLoading(false));
   }, [user]);

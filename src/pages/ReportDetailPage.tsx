@@ -52,21 +52,23 @@ export function ReportDetailPage() {
       setLoading(true);
       setLoadError(null);
       try {
-        const [r, s, m] = await Promise.all([
+        const [rRes, sRes, mRes] = await Promise.allSettled([
           fetchReportById(id!),
           fetchSightingsForReport(id!),
           fetchMatchesForReport(id!),
         ]);
         if (!active) return;
-        setReport(r);
-        setSightings(s);
-        setMatches(m);
-      } catch (err) {
-        if (active) {
+        if (rRes.status === 'fulfilled') {
+          setReport(rRes.value);
+        } else {
           setLoadError(
-            err instanceof Error ? err.message : 'Failed to load report details.',
+            rRes.reason instanceof Error
+              ? rRes.reason.message
+              : 'Failed to load report details.',
           );
         }
+        if (sRes.status === 'fulfilled') setSightings(sRes.value);
+        if (mRes.status === 'fulfilled') setMatches(mRes.value);
       } finally {
         if (active) setLoading(false);
       }
@@ -129,6 +131,12 @@ export function ReportDetailPage() {
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back to Explore
         </Link>
+
+        {isOwner && (
+          <Link to="/my-reports" className="btn-secondary text-xs">
+            Manage Status &amp; Review Claims in My Reports &rarr;
+          </Link>
+        )}
 
         {!isOwner && report.status !== 'closed' && report.status !== 'recovered' && (
           <div className="flex flex-wrap gap-2.5">
