@@ -1,20 +1,20 @@
-import { useState } from 'react';
+import { useState } from "react";
 import {
   APIProvider,
   InfoWindow,
   Map as GoogleMap,
   Marker,
-} from '@vis.gl/react-google-maps';
-import { Crosshair, MapPin } from 'lucide-react';
-import { googleMapsApiKey, isGoogleMapsConfigured } from '@/config/firebase';
-import type { GeoLocation, Report, Sighting } from '@shared/types';
-import { CategoryBadge, ReportTypeBadge } from './Badges';
-import { Link } from 'react-router-dom';
+} from "@vis.gl/react-google-maps";
+import { Crosshair, MapPin } from "lucide-react";
+import { googleMapsApiKey, isGoogleMapsConfigured } from "@/config/firebase";
+import type { GeoLocation, Report, Sighting } from "@shared/types";
+import { CategoryBadge, ReportTypeBadge } from "./Badges";
+import { Link } from "react-router-dom";
 
 export function MapLocationPicker({
   value,
   onChange,
-  label = 'Approximate Area / Location',
+  label = "Approximate Area / Location",
   required = false,
 }: {
   value: GeoLocation;
@@ -71,7 +71,7 @@ export function MapLocationPicker({
           className="btn-secondary text-xs"
         >
           <Crosshair className="h-3.5 w-3.5" aria-hidden="true" />
-          {locating ? 'Locating...' : 'Use GPS'}
+          {locating ? "Locating..." : "Use GPS"}
         </button>
       </div>
 
@@ -100,7 +100,8 @@ export function MapLocationPicker({
       ) : (
         <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-xs text-slate-600">
           <p className="font-medium text-slate-800">
-            Google Maps interactive picker standby (set VITE_GOOGLE_MAPS_API_KEY in .env)
+            Google Maps interactive picker standby (set GOOGLE_MAPS_API_KEY in
+            .env)
           </p>
           <p className="mt-1">
             Coordinates can still be adjusted directly below or via GPS:
@@ -157,17 +158,18 @@ export function MapLocationPicker({
 export function ReportsMapView({
   reports,
   sightings = [],
-  heightClass = 'h-[480px]',
+  heightClass = "h-[480px]",
 }: {
   reports: Report[];
   sightings?: Sighting[];
   heightClass?: string;
 }) {
   const [selectedReport, setSelectedReport] = useState<Report | null>(null);
-  const [selectedSighting, setSelectedSighting] = useState<Sighting | null>(null);
+  const [selectedSighting, setSelectedSighting] = useState<Sighting | null>(
+    null,
+  );
 
-  const center =
-    reports[0]?.location ||
+  const center = reports[0]?.location ||
     sightings[0]?.location || {
       lat: 12.9716,
       lng: 77.5946,
@@ -183,10 +185,13 @@ export function ReportsMapView({
           Google Maps Platform Integration Ready
         </p>
         <p className="mt-1 max-w-md text-xs text-slate-600">
-          Set <code className="rounded bg-slate-100 px-1 py-0.5">VITE_GOOGLE_MAPS_API_KEY</code> in{' '}
-          <code className="rounded bg-slate-100 px-1 py-0.5">.env</code> to render interactive report
-          and sighting pins. Showing {reports.length} report(s) and {sightings.length} sighting(s)
-          in list fallback below.
+          Set{" "}
+          <code className="rounded bg-slate-100 px-1 py-0.5">
+            GOOGLE_MAPS_API_KEY
+          </code>{" "}
+          in <code className="rounded bg-slate-100 px-1 py-0.5">.env</code> to
+          render interactive report and sighting pins. Showing {reports.length}{" "}
+          report(s) and {sightings.length} sighting(s) in list fallback below.
         </p>
         {reports.length > 0 && (
           <div className="mt-4 grid w-full max-w-2xl grid-cols-1 gap-2 text-left sm:grid-cols-2">
@@ -198,7 +203,8 @@ export function ReportsMapView({
               >
                 <p className="font-semibold text-slate-900">{r.title}</p>
                 <p className="text-slate-600">
-                  {r.location.approximateLabel} ({r.location.lat.toFixed(3)}, {r.location.lng.toFixed(3)})
+                  {r.location.approximateLabel} ({r.location.lat.toFixed(3)},{" "}
+                  {r.location.lng.toFixed(3)})
                 </p>
               </Link>
             ))}
@@ -209,7 +215,9 @@ export function ReportsMapView({
   }
 
   return (
-    <div className={`w-full overflow-hidden rounded-xl border border-slate-200 ${heightClass}`}>
+    <div
+      className={`w-full overflow-hidden rounded-xl border border-slate-200 ${heightClass}`}
+    >
       <APIProvider apiKey={googleMapsApiKey}>
         <GoogleMap
           defaultCenter={{ lat: center.lat, lng: center.lng }}
@@ -231,7 +239,10 @@ export function ReportsMapView({
           {sightings.map((sighting) => (
             <Marker
               key={`s-${sighting.id}`}
-              position={{ lat: sighting.location.lat, lng: sighting.location.lng }}
+              position={{
+                lat: sighting.location.lat,
+                lng: sighting.location.lng,
+              }}
               title={`Sighting near ${sighting.location.approximateLabel}`}
               label="S"
               onClick={() => {
@@ -282,7 +293,9 @@ export function ReportsMapView({
                 <span className="inline-block rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold text-sky-800">
                   Community Sighting
                 </span>
-                <p className="text-xs text-slate-800">{selectedSighting.description}</p>
+                <p className="text-xs text-slate-800">
+                  {selectedSighting.description}
+                </p>
                 <p className="text-[11px] text-slate-500">
                   {selectedSighting.location.approximateLabel}
                 </p>

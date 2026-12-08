@@ -8,7 +8,7 @@ TRACEGRID unifies multimodal report intake (actual photographs, AI-generated ref
 
 ## 1. Product Name & Tagline
 
-**TRACEGRID** — *Find faster together. Verify ownership safely.*
+**TRACEGRID** — _Find faster together. Verify ownership safely._
 
 ## 2. Problem Statement
 
@@ -17,14 +17,16 @@ Lost items, stolen or missing vehicles, and missing pets are typically fragmente
 ## 3. Problem Analysis
 
 Effective recovery requires solving four interconnected problems simultaneously:
+
 1. **Multimodal Intake Friction:** People often only have a rough sketch, an old photo, or an AI-generated reference image of what was lost.
 2. **Alert Fatigue vs. Urgency:** Broadcasting every lost wallet to thousands of users causes alert fatigue, whereas a stolen motorcycle or missing pet requires immediate, geographically targeted community eyes.
-3. **Opaque Matching:** Unexplained similarity scores mislead users; people need to see *why* two reports match and *where* attributes conflict.
+3. **Opaque Matching:** Unexplained similarity scores mislead users; people need to see _why_ two reports match and _where_ attributes conflict.
 4. **Trust & Privacy:** Publishing full license plates, exact home addresses, or hidden item contents compromises safety and enables fraudulent claims.
 
 ## 4. Solution Overview
 
 TRACEGRID solves all four problems in **one unified platform**:
+
 - **Shared Ingestion & Intelligence Engine:** One dynamic wizard (`ReportWizardPage`) adapts form fields, validation rules, and notification policies by category.
 - **Two Equal Discovery Modes:** Option 1 (**AI Search** with Gemini multimodal extraction) and Option 2 (**Manual Explore** with unified cards, dynamic filters, and cursor pagination).
 - **Targeted Community Alerts:** Automatic geo-fenced sighting alerts for missing/stolen vehicles and missing pets, with deduplication, daily rate limiting, expiry, and FCM push support.
@@ -32,15 +34,16 @@ TRACEGRID solves all four problems in **one unified platform**:
 
 ## 5. Three Recovery Categories
 
-| Category | Valid Report Types | Notification Strategy | Key Extracted Attributes |
-| --- | --- | --- | --- |
-| **Personal Belongings** | `lost`, `found` | Private AI matching (no mass alerts) | `objectType`, `colour`, `brand`, `shape`, `distinctiveFeatures` |
-| **Vehicles** | `missing`, `stolen`, `sighted` | Targeted geo-alerts (`stolen` = Critical) | `vehicleType`, `make`, `model`, `colour`, `visibleIdentifyingCharacteristics` |
-| **Pets** | `missing`, `sighted` | Targeted geo-alerts (`high` priority) | `species`, `breedIfIdentifiable`, `colour`, `size`, `distinctiveMarkings` |
+| Category                | Valid Report Types             | Notification Strategy                     | Key Extracted Attributes                                                      |
+| ----------------------- | ------------------------------ | ----------------------------------------- | ----------------------------------------------------------------------------- |
+| **Personal Belongings** | `lost`, `found`                | Private AI matching (no mass alerts)      | `objectType`, `colour`, `brand`, `shape`, `distinctiveFeatures`               |
+| **Vehicles**            | `missing`, `stolen`, `sighted` | Targeted geo-alerts (`stolen` = Critical) | `vehicleType`, `make`, `model`, `colour`, `visibleIdentifyingCharacteristics` |
+| **Pets**                | `missing`, `sighted`           | Targeted geo-alerts (`high` priority)     | `species`, `breedIfIdentifiable`, `colour`, `size`, `distinctiveMarkings`     |
 
 ## 6. Shared Platform Architecture
 
 All three categories share:
+
 - **Frontend UI & Design System:** Unified `Layout`, `ReportCard`, `ImageUploader`, `MapLocationPicker`, `ReportsMapView`, `MatchExplanationCard`, `SightingModal`, and `ClaimModal`.
 - **Shared Domain Core (`shared/`):** Single source of truth (`types.ts`, `categories.config.ts`, `reportValidation.schema.ts`, `matching.service.ts`, `tagSanitizer.ts`, `geo.utils.ts`) imported by both Vite frontend and Firebase Cloud Functions.
 - **Backend Orchestration (`functions/`):** Express API + recovery orchestrator handling Gemini calls, caching, matching, targeted alerting, and verification audit trails.
@@ -67,6 +70,7 @@ All three categories share:
 ## 9. Google Technology Integrations
 
 See [GOOGLE_INTEGRATIONS.md](GOOGLE_INTEGRATIONS.md) for detailed architecture, source files, failure modes, and verification steps covering:
+
 - **Google Gemini API** (`@google/genai`)
 - **Firebase Authentication**
 - **Cloud Firestore**
@@ -77,13 +81,15 @@ See [GOOGLE_INTEGRATIONS.md](GOOGLE_INTEGRATIONS.md) for detailed architecture, 
 ## 10. AI and Agent Architecture
 
 TRACEGRID uses a deterministic-plus-LLM hybrid orchestration pipeline (`functions/src/services/recoveryOrchestrator.service.ts`):
-- **LLM Boundary (`gemini.service.ts`):** Handles *unstructured* multimodal interpretation (photos, sketches, descriptions -> structured JSON validated by Zod) and optional non-binding claim answer consistency notes.
+
+- **LLM Boundary (`gemini.service.ts`):** Handles _unstructured_ multimodal interpretation (photos, sketches, descriptions -> structured JSON validated by Zod) and optional non-binding claim answer consistency notes.
 - **Deterministic Logic (`matching.service.ts`, `alert.service.ts`, `geo.utils.ts`):** Handles all math, Haversine distances, temporal ordering, contradiction penalties, alert rate limiting, and deduplication without wasting LLM calls.
 - **Caching (`imageAnalysis.service.ts`):** Hashes image + category + reference type with SHA-256 into `imageAnalysisCache` so repeated analyses incur zero redundant Gemini calls.
 
 ## 11. Matching Algorithm
 
 `shared/matching.service.ts` evaluates compatible pairs (`lost <-> found`, `missing/stolen <-> sighted`):
+
 - **Attribute Similarity:** Category-weighted comparison across `CATEGORY_DEFINITIONS[category].attributeFields`.
 - **Contradiction Penalties:** Explicit negative weights for conflicting `species`, `vehicleType`, `objectType`, `make`, `brand`, or `colour`, plus negative chronology (sighting before reported loss).
 - **Tag & Text Overlap:** Jaccard/token overlap on sanitized tags and description keywords.
@@ -115,15 +121,15 @@ TRACEGRID uses a deterministic-plus-LLM hybrid orchestration pipeline (`function
 
 Automated tests run via **Vitest** and **React Testing Library** (`npm test`):
 
-| Test Suite | Coverage Area | Observed Result |
-| --- | --- | --- |
-| `tests/reportValidation.test.ts` | Report schema validation, invalid category/type rejection, Gemini JSON schema validation, private tag sanitization, status transitions, alert eligibility | 8/8 passed |
-| `tests/matchingEngine.test.ts` | Category-aware matching, incompatible pair rejection, contradiction penalties (species/chronology), AI Search ranking | 5/5 passed |
-| `tests/alertTargeting.test.ts` | Geo-radius targeting, category subscriptions, duplicate-alert prevention, daily rate limiting | 3/3 passed |
-| `tests/imageAnalysisCache.test.ts` | Deterministic SHA-256 cache keys & Firestore cache hit path | 2/2 passed |
-| `tests/ownershipVerification.test.ts` | Stripping `expectedAnswer`, self-claim prevention, reviewer authorization, alert closure & audit log creation | 3/3 passed |
-| `tests/exploreFiltering.test.tsx` | Unified feed search & filtering UI behavior | 1/1 passed |
-| `tests/uiComponents.test.tsx` | `ReportCard`, `MatchExplanationCard`, dynamic `ReportWizardPage` category switching, `firestore.rules` assertions | 4/4 passed |
+| Test Suite                            | Coverage Area                                                                                                                                             | Observed Result |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| `tests/reportValidation.test.ts`      | Report schema validation, invalid category/type rejection, Gemini JSON schema validation, private tag sanitization, status transitions, alert eligibility | 8/8 passed      |
+| `tests/matchingEngine.test.ts`        | Category-aware matching, incompatible pair rejection, contradiction penalties (species/chronology), AI Search ranking                                     | 5/5 passed      |
+| `tests/alertTargeting.test.ts`        | Geo-radius targeting, category subscriptions, duplicate-alert prevention, daily rate limiting                                                             | 3/3 passed      |
+| `tests/imageAnalysisCache.test.ts`    | Deterministic SHA-256 cache keys & Firestore cache hit path                                                                                               | 2/2 passed      |
+| `tests/ownershipVerification.test.ts` | Stripping `expectedAnswer`, self-claim prevention, reviewer authorization, alert closure & audit log creation                                             | 3/3 passed      |
+| `tests/exploreFiltering.test.tsx`     | Unified feed search & filtering UI behavior                                                                                                               | 1/1 passed      |
+| `tests/uiComponents.test.tsx`         | `ReportCard`, `MatchExplanationCard`, dynamic `ReportWizardPage` category switching, `firestore.rules` assertions                                         | 4/4 passed      |
 
 > Note: External Firebase/Gemini network calls are isolated behind mocks in unit tests; live behavior requires configured `.env` and `functions/.env` credentials.
 
@@ -175,7 +181,8 @@ flowchart LR
 ## 18. Environment Configuration
 
 See [`.env.example`](.env.example) for all required variables:
-- Frontend (`.env`): `VITE_FIREBASE_*`, `VITE_FIREBASE_VAPID_KEY`, `VITE_GOOGLE_MAPS_API_KEY`, `VITE_API_BASE_URL`
+
+- Frontend (`.env`): `VITE_FIREBASE_*`, `VITE_FIREBASE_VAPID_KEY`, `GOOGLE_MAPS_API_KEY`, `VITE_API_BASE_URL`
 - Server (`functions/.env` or Vercel Env Vars): `GEMINI_API_KEY`, `GEMINI_MODEL`, `FIREBASE_PROJECT_ID`, `FIREBASE_SERVICE_ACCOUNT_JSON`, `ALLOWED_ORIGIN`
 
 ## 19. Live Demo Link

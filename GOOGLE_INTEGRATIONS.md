@@ -123,9 +123,9 @@ TRACEGRID is built on a unified Google Cloud and Firebase architecture. Each int
    - `src/pages/MapPage.tsx`
    - `shared/geo.utils.ts`
 6. **What happens when the service fails:**
-   - If `VITE_GOOGLE_MAPS_API_KEY` is unconfigured or fails to load, `MapLocationPicker` gracefully falls back to GPS + manual coordinate/area entry and `ReportsMapView` displays clickable report location cards.
+   - If `GOOGLE_MAPS_API_KEY` is unconfigured or fails to load, `MapLocationPicker` gracefully falls back to GPS + manual coordinate/area entry and `ReportsMapView` displays clickable report location cards.
 7. **How the integration can be verified:**
-   - Configure `VITE_GOOGLE_MAPS_API_KEY` in `.env`, visit `/map`, click markers to inspect InfoWindows, and click on the map in `/report` to place coordinates.
+   - Configure `GOOGLE_MAPS_API_KEY` in `.env`, visit `/map`, click markers to inspect InfoWindows, and click on the map in `/report` to place coordinates.
 
 ---
 
