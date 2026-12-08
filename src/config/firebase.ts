@@ -37,7 +37,7 @@ export const isFirebaseConfigured = Boolean(
 );
 
 export const googleMapsApiKey = cleanEnv(
-  import.meta.env.VITE_GOOGLE_MAPS_API_KEY,
+  import.meta.env.GOOGLE_MAPS_API_KEY || import.meta.env.VITE_GOOGLE_MAPS_API_KEY,
 );
 export const isGoogleMapsConfigured = Boolean(
   googleMapsApiKey && !googleMapsApiKey.startsWith('your-'),
