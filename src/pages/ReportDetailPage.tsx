@@ -10,9 +10,10 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { CATEGORY_DEFINITIONS } from '@shared/categories.config';
-import type { MatchResult, Report, Sighting } from '@shared/types';
+import type { AuditLog, MatchResult, Report, Sighting } from '@shared/types';
 import { useAuth } from '@/context/AuthContext';
 import {
+  fetchAuditLogsForReport,
   fetchMatchesForReport,
   fetchReportById,
   fetchSightingsForReport,
@@ -38,6 +39,7 @@ export function ReportDetailPage() {
   const [report, setReport] = useState<Report | null>(null);
   const [sightings, setSightings] = useState<Sighting[]>([]);
   const [matches, setMatches] = useState<MatchResult[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [sightingOpen, setSightingOpen] = useState(
@@ -60,6 +62,15 @@ export function ReportDetailPage() {
         if (!active) return;
         if (rRes.status === 'fulfilled') {
           setReport(rRes.value);
+          if (rRes.value && user?.uid && rRes.value.reporterId === user.uid) {
+            fetchAuditLogsForReport(rRes.value.id)
+              .then((logs) => {
+                if (active) setAuditLogs(logs);
+              })
+              .catch(() => {
+                if (active) setAuditLogs([]);
+              });
+          }
         } else {
           setLoadError(
             rRes.reason instanceof Error
@@ -77,7 +88,7 @@ export function ReportDetailPage() {
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, user?.uid]);
 
   if (loading) {
     return <LoadingState label="Loading report details..." />;
@@ -324,6 +335,31 @@ export function ReportDetailPage() {
               ))
             )}
           </section>
+
+          {user?.uid === report.reporterId && auditLogs.length > 0 && (
+            <section aria-labelledby="audit-trail-heading" className="card p-4">
+              <h2
+                id="audit-trail-heading"
+                className="flex items-center gap-1.5 text-sm font-bold text-slate-900"
+              >
+                <ShieldCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+                Verification &amp; Recovery Audit Trail
+              </h2>
+              <ol className="mt-3 space-y-2.5 text-xs">
+                {auditLogs.map((entry) => (
+                  <li
+                    key={entry.id}
+                    className="rounded-lg border border-slate-200 bg-slate-50 p-2.5"
+                  >
+                    <p className="font-medium text-slate-800">{entry.summary}</p>
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      {new Date(entry.createdAt).toLocaleString()}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
         </aside>
       </div>
 

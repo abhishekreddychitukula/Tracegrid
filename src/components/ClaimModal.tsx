@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ShieldCheck, X } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import {
@@ -15,6 +15,7 @@ import type {
 } from '@shared/types';
 import { MapLocationPicker } from './GoogleMapsWidgets';
 import { ImageUploader, type StagedImage } from './ImageUploader';
+import { Modal } from './Modal';
 
 export function ClaimModal({
   report,
@@ -108,35 +109,17 @@ export function ClaimModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="claim-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={
+        isFoundReport
+          ? 'Claim Found Item'
+          : 'I Found This / Submit Ownership Proof'
+      }
+      subtitle="Your verification answers and evidence are sent privately to the original reporter."
     >
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
-        <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
-          <div>
-            <h2 id="claim-modal-title" className="text-lg font-bold text-slate-900">
-              {isFoundReport
-                ? 'Claim Found Item'
-                : 'I Found This / Submit Ownership Proof'}
-            </h2>
-            <p className="mt-1 text-xs text-slate-600">
-              Your verification answers and evidence are sent privately to the original reporter.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close modal"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="mt-5 space-y-5">
+      <form onSubmit={handleSubmit} className="space-y-5">
           {loadingQuestions ? (
             <p className="text-xs text-slate-500">
               Loading owner verification questions securely...
@@ -235,7 +218,6 @@ export function ClaimModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Modal>
   );
 }

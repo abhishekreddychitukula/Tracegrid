@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   APIProvider,
   InfoWindow,
@@ -22,6 +22,10 @@ export function MapLocationPicker({
   label?: string;
   required?: boolean;
 }) {
+  const baseId = useId();
+  const labelInputId = `${baseId}-label`;
+  const latInputId = `${baseId}-lat`;
+  const lngInputId = `${baseId}-lng`;
   const [locating, setLocating] = useState(false);
 
   const useCurrentLocation = () => {
@@ -45,7 +49,10 @@ export function MapLocationPicker({
     <div className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div className="flex-1">
-          <label className="block text-sm font-medium text-slate-700">
+          <label
+            htmlFor={labelInputId}
+            className="block text-sm font-medium text-slate-700"
+          >
             {label}
             {required && (
               <span className="ml-0.5 text-rose-600" aria-hidden="true">
@@ -54,6 +61,7 @@ export function MapLocationPicker({
             )}
           </label>
           <input
+            id={labelInputId}
             type="text"
             required={required}
             value={value.approximateLabel}
@@ -111,7 +119,10 @@ export function MapLocationPicker({
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="block text-xs font-medium text-slate-600">
+          <label
+            htmlFor={latInputId}
+            className="block text-xs font-medium text-slate-600"
+          >
             Latitude (approx.)
             {required && (
               <span className="ml-0.5 text-rose-600" aria-hidden="true">
@@ -120,6 +131,7 @@ export function MapLocationPicker({
             )}
           </label>
           <input
+            id={latInputId}
             type="number"
             step="0.0001"
             required={required}
@@ -131,7 +143,10 @@ export function MapLocationPicker({
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-slate-600">
+          <label
+            htmlFor={lngInputId}
+            className="block text-xs font-medium text-slate-600"
+          >
             Longitude (approx.)
             {required && (
               <span className="ml-0.5 text-rose-600" aria-hidden="true">
@@ -140,6 +155,7 @@ export function MapLocationPicker({
             )}
           </label>
           <input
+            id={lngInputId}
             type="number"
             step="0.0001"
             required={required}

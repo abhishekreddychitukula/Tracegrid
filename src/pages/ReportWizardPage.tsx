@@ -1,24 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import {
-  AlertTriangle,
-  Briefcase,
-  Car,
-  CheckCircle2,
-  PawPrint,
-  Plus,
-  ShieldCheck,
-  Sparkles,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Sparkles } from 'lucide-react';
 import {
   CATEGORY_DEFINITIONS,
   REPORT_TYPE_LABELS,
   isCommunityAlertReport,
 } from '@shared/categories.config';
 import { createReportSchema } from '@shared/reportValidation.schema';
-import { containsPrivateIdentifier, sanitizeTags } from '@shared/tagSanitizer';
+import { sanitizeTags } from '@shared/tagSanitizer';
 import type {
   GeoLocation,
   ReportAttributes,
@@ -31,9 +20,13 @@ import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { analyzeImageApi, createReportApi } from '@/services/api.service';
 import { uploadImageToStorage } from '@/services/storage.service';
+import { CategorySelector } from '@/components/CategorySelector';
 import { MapLocationPicker } from '@/components/GoogleMapsWidgets';
 import { ImageUploader, type StagedImage } from '@/components/ImageUploader';
 import { ServiceNotice } from '@/components/States';
+import { DynamicAttributesGrid } from '@/components/wizard/DynamicAttributesGrid';
+import { TagEditor } from '@/components/wizard/TagEditor';
+import { VerificationQuestionsEditor } from '@/components/wizard/VerificationQuestionsEditor';
 
 export function ReportWizardPage() {
   const { user } = useAuth();
@@ -60,7 +53,6 @@ export function ReportWizardPage() {
   const [description, setDescription] = useState('');
   const [attributes, setAttributes] = useState<ReportAttributes>({});
   const [tags, setTags] = useState<string[]>([]);
-  const [tagInput, setTagInput] = useState('');
   const [images, setImages] = useState<StagedImage[]>([]);
   const [incidentAt, setIncidentAt] = useState(
     new Date().toISOString().slice(0, 16),
@@ -106,39 +98,6 @@ export function ReportWizardPage() {
     }
   };
 
-  const addTag = () => {
-    const raw = tagInput.trim();
-    if (!raw) return;
-    if (containsPrivateIdentifier(raw)) {
-      pushToast({
-        kind: 'error',
-        title: 'Private details blocked from public tags',
-        description:
-          'Phone numbers, emails, IDs, or full license plates cannot be added to public tags.',
-      });
-      return;
-    }
-    const { tags: clean } = sanitizeTags([...tags, raw]);
-    setTags(clean);
-    setTagInput('');
-  };
-
-  const removeTag = (target: string) => {
-    setTags((prev) => prev.filter((t) => t !== target));
-  };
-
-  const addVerificationQuestion = (prompt = '') => {
-    if (verificationQuestions.length >= 5) return;
-    setVerificationQuestions((prev) => [
-      ...prev,
-      {
-        id: `vq_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        prompt,
-        expectedAnswer: '',
-      },
-    ]);
-  };
-
   const handleAnalyzeWithGemini = async () => {
     if (!user) {
       pushToast({
@@ -153,7 +112,8 @@ export function ReportWizardPage() {
       pushToast({
         kind: 'error',
         title: 'Add an image or description first',
-        description: 'Upload a photo/sketch or enter at least 10 characters of description.',
+        description:
+          'Upload a photo/sketch or enter at least 10 characters of description.',
       });
       return;
     }
@@ -254,10 +214,11 @@ export function ReportWizardPage() {
     }
 
     if (!validationPreview.success) {
-      const errs = validationPreview.error.issues.map(
-        (issue) => `${issue.path.join('.') || 'Form'}: ${issue.message}`,
+      setFormErrors(
+        validationPreview.error.issues.map(
+          (issue) => `${issue.path.join('.') || 'Form'}: ${issue.message}`,
+        ),
       );
-      setFormErrors(errs);
       return;
     }
 
@@ -335,8 +296,11 @@ export function ReportWizardPage() {
         />
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Step 1: Category & Report Type */}
+      <form
+        onSubmit={handleSubmit}
+        aria-describedby={formErrors.length > 0 ? 'wizard-form-errors' : undefined}
+        className="space-y-6"
+      >
         <section aria-labelledby="step1-heading" className="card space-y-5 p-6">
           <h2 id="step1-heading" className="text-base font-bold text-slate-900">
             1. Category &amp; Report Classification{' '}
@@ -345,40 +309,7 @@ export function ReportWizardPage() {
             </span>
           </h2>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {(['belongings', 'vehicles', 'pets'] as ReportCategory[]).map((cat) => {
-              const Icon =
-                cat === 'belongings' ? Briefcase : cat === 'vehicles' ? Car : PawPrint;
-              const active = category === cat;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => handleCategoryChange(cat)}
-                  className={`flex items-start gap-3 rounded-xl border p-4 text-left transition ${
-                    active
-                      ? 'border-brand-600 bg-brand-50 ring-2 ring-brand-600/20'
-                      : 'border-slate-200 hover:bg-slate-50'
-                  }`}
-                >
-                  <Icon
-                    className={`mt-0.5 h-5 w-5 shrink-0 ${
-                      active ? 'text-brand-600' : 'text-slate-500'
-                    }`}
-                    aria-hidden="true"
-                  />
-                  <div>
-                    <p className="text-sm font-bold text-slate-900">
-                      {CATEGORY_DEFINITIONS[cat].label}
-                    </p>
-                    <p className="mt-0.5 text-xs text-slate-600">
-                      {CATEGORY_DEFINITIONS[cat].description}
-                    </p>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+          <CategorySelector value={category} onChange={handleCategoryChange} />
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
@@ -393,6 +324,7 @@ export function ReportWizardPage() {
                   <button
                     key={t}
                     type="button"
+                    aria-pressed={reportType === t}
                     onClick={() => handleReportTypeChange(t)}
                     className={`rounded-lg border px-4 py-2 text-sm font-semibold transition ${
                       reportType === t
@@ -446,7 +378,6 @@ export function ReportWizardPage() {
           </div>
         </section>
 
-        {/* Step 2: Visual Upload + Gemini Extraction */}
         <section aria-labelledby="step2-heading" className="card space-y-5 p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -478,7 +409,6 @@ export function ReportWizardPage() {
           )}
         </section>
 
-        {/* Step 3: Core Details & Dynamic Category Attributes */}
         <section aria-labelledby="step3-heading" className="card space-y-5 p-6">
           <h2 id="step3-heading" className="text-base font-bold text-slate-900">
             3. Description, {categoryDef.shortLabel} Attributes &amp; Tags
@@ -496,6 +426,7 @@ export function ReportWizardPage() {
               type="text"
               required
               minLength={4}
+              aria-invalid={formErrors.some((err) => err.startsWith('title'))}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder={
@@ -524,6 +455,7 @@ export function ReportWizardPage() {
               required
               minLength={10}
               rows={3}
+              aria-invalid={formErrors.some((err) => err.startsWith('description'))}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Describe visible characteristics, circumstances, and safe recovery context. Do not include private IDs or full license plate numbers."
@@ -531,108 +463,28 @@ export function ReportWizardPage() {
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {categoryDef.attributeFields.map((field) => (
-              <div key={field.key}>
-                <label
-                  htmlFor={`attr-${field.key}`}
-                  className="block text-xs font-semibold text-slate-700"
-                >
-                  {field.label}
-                  {field.required && (
-                    <span className="ml-0.5 text-rose-600" aria-hidden="true">
-                      *
-                    </span>
-                  )}
-                </label>
-                {field.type === 'select' && field.options ? (
-                  <select
-                    id={`attr-${field.key}`}
-                    required={Boolean(field.required)}
-                    value={attributes[field.key] || ''}
-                    onChange={(e) =>
-                      setAttributes((prev) => ({
-                        ...prev,
-                        [field.key]: e.target.value,
-                      }))
-                    }
-                    className="input-field mt-1"
-                  >
-                    <option value="">Select {field.label}</option>
-                    {field.options.map((opt) => (
-                      <option key={opt} value={opt}>
-                        {opt}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <input
-                    id={`attr-${field.key}`}
-                    type="text"
-                    required={Boolean(field.required)}
-                    value={attributes[field.key] || ''}
-                    onChange={(e) =>
-                      setAttributes((prev) => ({
-                        ...prev,
-                        [field.key]: e.target.value,
-                      }))
-                    }
-                    placeholder={field.placeholder}
-                    className="input-field mt-1"
-                  />
-                )}
-              </div>
-            ))}
-          </div>
+          <DynamicAttributesGrid
+            fields={categoryDef.attributeFields}
+            attributes={attributes}
+            onChange={(key, val) =>
+              setAttributes((prev) => ({ ...prev, [key]: val }))
+            }
+          />
 
-          <div>
-            <label htmlFor="tag-input" className="block text-sm font-medium text-slate-700">
-              Public Search Tags (Editable — Private IDs Automatically Blocked)
-            </label>
-            <div className="mt-1 flex gap-2">
-              <input
-                id="tag-input"
-                type="text"
-                value={tagInput}
-                onChange={(e) => setTagInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    addTag();
-                  }
-                }}
-                placeholder="Add a tag and press Enter (e.g., yellow-zipper)"
-                className="input-field flex-1"
-              />
-              <button type="button" onClick={addTag} className="btn-secondary">
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Add
-              </button>
-            </div>
-            {tags.length > 0 && (
-              <div className="mt-2.5 flex flex-wrap gap-2">
-                {tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-800"
-                  >
-                    #{tag}
-                    <button
-                      type="button"
-                      onClick={() => removeTag(tag)}
-                      aria-label={`Remove tag ${tag}`}
-                      className="rounded-full p-0.5 text-slate-500 hover:bg-slate-200 hover:text-slate-900"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
+          <TagEditor
+            tags={tags}
+            onChange={setTags}
+            onPrivateBlocked={() =>
+              pushToast({
+                kind: 'error',
+                title: 'Private details blocked from public tags',
+                description:
+                  'Phone numbers, emails, IDs, or full license plates cannot be added to public tags.',
+              })
+            }
+          />
         </section>
 
-        {/* Step 4: Location & Date/Time */}
         <section aria-labelledby="step4-heading" className="card space-y-5 p-6">
           <h2 id="step4-heading" className="text-base font-bold text-slate-900">
             4. Approximate Location &amp; Time
@@ -693,105 +545,12 @@ export function ReportWizardPage() {
           </div>
         </section>
 
-        {/* Step 5: Owner-Defined Private Verification */}
         {supportsVerification && (
-          <section aria-labelledby="step5-heading" className="card space-y-4 p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2
-                  id="step5-heading"
-                  className="flex items-center gap-2 text-base font-bold text-slate-900"
-                >
-                  <ShieldCheck className="h-5 w-5 text-emerald-600" aria-hidden="true" />
-                  5. Private Ownership Verification Questions (Optional)
-                </h2>
-                <p className="mt-1 text-xs text-slate-600">
-                  Expected answers are stored privately and NEVER shown to claimants or the
-                  public. Claimants only see the question prompt.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => addVerificationQuestion()}
-                disabled={verificationQuestions.length >= 5}
-                className="btn-secondary text-xs"
-              >
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                Add Question
-              </button>
-            </div>
-
-            {verificationQuestions.length === 0 && (
-              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-xs text-slate-600">
-                <p className="font-semibold text-slate-800">Quick-add examples:</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {categoryDef.verificationExamples.map((ex) => (
-                    <button
-                      key={ex}
-                      type="button"
-                      onClick={() => addVerificationQuestion(ex)}
-                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-left text-[11px] hover:border-brand-400"
-                    >
-                      + {ex}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {verificationQuestions.map((vq, idx) => (
-              <div
-                key={vq.id}
-                className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-700">
-                    Question {idx + 1}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setVerificationQuestions((prev) =>
-                        prev.filter((q) => q.id !== vq.id),
-                      )
-                    }
-                    aria-label="Remove verification question"
-                    className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-                <input
-                  type="text"
-                  required
-                  value={vq.prompt}
-                  onChange={(e) =>
-                    setVerificationQuestions((prev) =>
-                      prev.map((q) =>
-                        q.id === vq.id ? { ...q, prompt: e.target.value } : q,
-                      ),
-                    )
-                  }
-                  placeholder="Question shown to claimant (e.g., What item is in the hidden inner pocket?)"
-                  className="input-field"
-                />
-                <input
-                  type="text"
-                  required
-                  value={vq.expectedAnswer}
-                  onChange={(e) =>
-                    setVerificationQuestions((prev) =>
-                      prev.map((q) =>
-                        q.id === vq.id ? { ...q, expectedAnswer: e.target.value } : q,
-                      ),
-                    )
-                  }
-                  placeholder="Private expected answer (never exposed publicly)"
-                  className="input-field"
-                />
-              </div>
-            ))}
-          </section>
+          <VerificationQuestionsEditor
+            questions={verificationQuestions}
+            onChange={setVerificationQuestions}
+            examples={categoryDef.verificationExamples}
+          />
         )}
 
         <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
@@ -800,7 +559,11 @@ export function ReportWizardPage() {
         </div>
 
         {formErrors.length > 0 && (
-          <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800">
+          <div
+            id="wizard-form-errors"
+            role="alert"
+            className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800"
+          >
             <p className="font-bold">Please fix the following before publishing:</p>
             <ul className="mt-1 list-disc space-y-0.5 pl-4">
               {formErrors.map((err, i) => (

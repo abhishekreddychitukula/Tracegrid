@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bell, BellRing, Check, ShieldAlert, Smartphone } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
@@ -21,6 +21,8 @@ import { EmptyState, LoadingState, ServiceNotice } from '@/components/States';
 export function NotificationsPage() {
   const { user, profile, refreshProfile } = useAuth();
   const { pushToast } = useToast();
+  const radiusInputId = useId();
+  const maxAlertsInputId = useId();
 
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -261,10 +263,14 @@ export function NotificationsPage() {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">
+              <label
+                htmlFor={radiusInputId}
+                className="block text-xs font-semibold text-slate-700"
+              >
                 Radius (km)
               </label>
               <input
+                id={radiusInputId}
                 type="number"
                 min={1}
                 max={100}
@@ -279,10 +285,14 @@ export function NotificationsPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">
+              <label
+                htmlFor={maxAlertsInputId}
+                className="block text-xs font-semibold text-slate-700"
+              >
                 Max Alerts / Day
               </label>
               <input
+                id={maxAlertsInputId}
                 type="number"
                 min={1}
                 max={50}

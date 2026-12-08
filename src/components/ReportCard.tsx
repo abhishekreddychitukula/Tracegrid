@@ -11,10 +11,10 @@ import {
 } from './Badges';
 
 export function ReportCard({ report }: { report: Report }) {
-  const firstImage = report.images[0];
+  const firstImage = report.images?.[0];
   const categoryDef = CATEGORY_DEFINITIONS[report.category];
   const highlightAttrs = categoryDef.attributeFields
-    .map((f) => ({ label: f.label, val: report.attributes[f.key] }))
+    .map((f) => ({ label: f.label, val: report.attributes?.[f.key] }))
     .filter((item) => Boolean(item.val))
     .slice(0, 3);
 

@@ -199,29 +199,29 @@ function evaluateTemporality(
   return { points: 2 };
 }
 
-function computeScoreFromParts(
+export interface ComparisonSubject {
+  attributes: ReportAttributes;
+  tags: string[];
+  text: string;
+  location?: GeoLocation;
+  timestamp?: string;
+}
+
+export interface MatchComparisonInput {
+  category: ReportCategory;
+  source: ComparisonSubject;
+  target: ComparisonSubject;
+  enforceChronology?: boolean;
+}
+
+function evaluateAttributes(
   category: ReportCategory,
   attrsA: ReportAttributes,
   attrsB: ReportAttributes,
-  tagsA: string[],
-  tagsB: string[],
-  descA: string,
-  descB: string,
-  locA?: GeoLocation,
-  locB?: GeoLocation,
-  timeA?: string,
-  timeB?: string,
-  enforceChronology = false,
-): {
-  score: number;
-  confidenceBand: ConfidenceBand;
-  evidenceSignals: EvidenceSignal[];
-  explanation: string;
-  limitationNote: string;
-} {
+): { points: number; comparedAttributes: number; signals: EvidenceSignal[] } {
   const categoryDef = CATEGORY_DEFINITIONS[category];
   const signals: EvidenceSignal[] = [];
-  let rawScore = 0;
+  let points = 0;
   let comparedAttributes = 0;
 
   for (const fieldCfg of categoryDef.attributeFields) {
@@ -234,7 +234,7 @@ function computeScoreFromParts(
 
     if (sim >= 0.65) {
       const gained = Math.round(fieldCfg.matchWeight * sim);
-      rawScore += gained;
+      points += gained;
       signals.push({
         field: fieldCfg.key,
         kind: 'matched',
@@ -243,7 +243,7 @@ function computeScoreFromParts(
       });
     } else if (sim >= 0.25) {
       const gained = Math.round(fieldCfg.matchWeight * 0.45);
-      rawScore += gained;
+      points += gained;
       signals.push({
         field: fieldCfg.key,
         kind: 'matched',
@@ -251,7 +251,7 @@ function computeScoreFromParts(
         detail: `${fieldCfg.label} partially overlaps ("${valA}" vs "${valB}").`,
       });
     } else if (fieldCfg.contradictionPenalty > 0) {
-      rawScore -= fieldCfg.contradictionPenalty;
+      points -= fieldCfg.contradictionPenalty;
       signals.push({
         field: fieldCfg.key,
         kind: 'contradiction',
@@ -261,14 +261,25 @@ function computeScoreFromParts(
     }
   }
 
-  // Tag overlap (up to 14 points)
+  return { points, comparedAttributes, signals };
+}
+
+function evaluateTokenOverlap(
+  tagsA: string[],
+  tagsB: string[],
+  textA: string,
+  textB: string,
+): { points: number; signals: EvidenceSignal[] } {
+  const signals: EvidenceSignal[] = [];
+  let points = 0;
+
   const tagSetA = new Set(tagsA.map((t) => t.toLowerCase()));
   const sharedTags = tagsB
     .map((t) => t.toLowerCase())
     .filter((t) => tagSetA.has(t));
   if (sharedTags.length > 0) {
     const tagPoints = Math.min(14, sharedTags.length * 4);
-    rawScore += tagPoints;
+    points += tagPoints;
     signals.push({
       field: 'tags',
       kind: 'matched',
@@ -277,13 +288,12 @@ function computeScoreFromParts(
     });
   }
 
-  // Description token similarity (up to 14 points)
-  const descTokensA = new Set(tokenize(descA));
-  const descTokensB = new Set(tokenize(descB));
+  const descTokensA = new Set(tokenize(textA));
+  const descTokensB = new Set(tokenize(textB));
   const sharedKeywords = [...descTokensA].filter((t) => descTokensB.has(t));
   if (sharedKeywords.length > 0) {
     const descPoints = Math.min(14, sharedKeywords.length * 3);
-    rawScore += descPoints;
+    points += descPoints;
     signals.push({
       field: 'description',
       kind: 'matched',
@@ -292,17 +302,50 @@ function computeScoreFromParts(
     });
   }
 
-  // Geographic proximity
-  const locEval = evaluateLocation(locA, locB);
-  rawScore += locEval.points;
-  if (locEval.signal) signals.push(locEval.signal);
+  return { points, signals };
+}
 
-  // Temporal compatibility
-  const timeEval = evaluateTemporality(timeA, timeB, enforceChronology);
-  rawScore += timeEval.points;
-  if (timeEval.signal) signals.push(timeEval.signal);
+function buildExplanationSummary(signals: EvidenceSignal[]): string {
+  const positiveDetails = signals
+    .filter((s) => s.weight > 0)
+    .slice(0, 3)
+    .map((s) => s.detail);
+  const contradictions = signals.filter((s) => s.kind === 'contradiction');
 
-  if (comparedAttributes < 2) {
+  const parts: string[] = [
+    positiveDetails.length > 0
+      ? positiveDetails.join(' ')
+      : 'Weak attribute overlap found.',
+  ];
+  if (contradictions.length > 0) {
+    parts.push(
+      `Note ${contradictions.length} conflicting signal(s): ${contradictions[0].detail}`,
+    );
+  }
+  return parts.join(' ');
+}
+
+function scoreComparison(input: MatchComparisonInput): {
+  score: number;
+  confidenceBand: ConfidenceBand;
+  evidenceSignals: EvidenceSignal[];
+  explanation: string;
+  limitationNote: string;
+} {
+  const { category, source, target, enforceChronology = false } = input;
+  const attrEval = evaluateAttributes(category, source.attributes, target.attributes);
+  const tokenEval = evaluateTokenOverlap(source.tags, target.tags, source.text, target.text);
+  const locEval = evaluateLocation(source.location, target.location);
+  const timeEval = evaluateTemporality(source.timestamp, target.timestamp, enforceChronology);
+
+  const signals: EvidenceSignal[] = [
+    ...attrEval.signals,
+    ...tokenEval.signals,
+    ...(locEval.signal ? [locEval.signal] : []),
+    ...(timeEval.signal ? [timeEval.signal] : []),
+  ];
+
+  if (attrEval.comparedAttributes < 2) {
     signals.push({
       field: 'completeness',
       kind: 'limitation',
@@ -311,31 +354,16 @@ function computeScoreFromParts(
     });
   }
 
+  const rawScore = attrEval.points + tokenEval.points + locEval.points + timeEval.points;
   const clampedScore = Math.max(0, Math.min(100, Math.round(rawScore)));
   const confidenceBand: ConfidenceBand =
     clampedScore >= 70 ? 'high' : clampedScore >= 42 ? 'medium' : 'low';
-
-  const positiveDetails = signals
-    .filter((s) => s.weight > 0)
-    .slice(0, 3)
-    .map((s) => s.detail);
-  const contradictions = signals.filter((s) => s.kind === 'contradiction');
-
-  const explanationParts: string[] = [];
-  if (positiveDetails.length > 0) {
-    explanationParts.push(positiveDetails.join(' '));
-  } else {
-    explanationParts.push('Weak attribute overlap found.');
-  }
-  if (contradictions.length > 0) {
-    explanationParts.push(`Note ${contradictions.length} conflicting signal(s): ${contradictions[0].detail}`);
-  }
 
   return {
     score: clampedScore,
     confidenceBand,
     evidenceSignals: signals,
-    explanation: explanationParts.join(' '),
+    explanation: buildExplanationSummary(signals),
     limitationNote:
       'Attribute and visual similarity indicates a candidate lead only, not verified ownership or identity.',
   };
@@ -360,23 +388,24 @@ export function compareReports(source: Report, target: Report): MatchResult | nu
     source.reportType === 'missing' ||
     source.reportType === 'stolen';
 
-  const originTime = isSourceOrigin ? source.incidentAt : target.incidentAt;
-  const discoveryTime = isSourceOrigin ? target.incidentAt : source.incidentAt;
-
-  const result = computeScoreFromParts(
-    source.category,
-    source.attributes,
-    target.attributes,
-    source.tags,
-    target.tags,
-    `${source.title} ${source.description}`,
-    `${target.title} ${target.description}`,
-    source.location,
-    target.location,
-    originTime,
-    discoveryTime,
-    true,
-  );
+  const result = scoreComparison({
+    category: source.category,
+    source: {
+      attributes: source.attributes,
+      tags: source.tags,
+      text: `${source.title} ${source.description}`,
+      location: source.location,
+      timestamp: isSourceOrigin ? source.incidentAt : target.incidentAt,
+    },
+    target: {
+      attributes: target.attributes,
+      tags: target.tags,
+      text: `${target.title} ${target.description}`,
+      location: target.location,
+      timestamp: isSourceOrigin ? target.incidentAt : source.incidentAt,
+    },
+    enforceChronology: true,
+  });
 
   return {
     sourceReportId: source.id,
@@ -404,20 +433,24 @@ export function scoreReportAgainstProbe(
     return null;
   }
 
-  const result = computeScoreFromParts(
-    probe.category,
-    probe.attributes ?? {},
-    candidate.attributes,
-    probe.tags ?? [],
-    candidate.tags,
-    probe.description ?? '',
-    `${candidate.title} ${candidate.description}`,
-    probe.location,
-    candidate.location,
-    probe.incidentAt,
-    candidate.incidentAt,
-    false,
-  );
+  const result = scoreComparison({
+    category: probe.category,
+    source: {
+      attributes: probe.attributes ?? {},
+      tags: probe.tags ?? [],
+      text: probe.description ?? '',
+      location: probe.location,
+      timestamp: probe.incidentAt,
+    },
+    target: {
+      attributes: candidate.attributes,
+      tags: candidate.tags,
+      text: `${candidate.title} ${candidate.description}`,
+      location: candidate.location,
+      timestamp: candidate.incidentAt,
+    },
+    enforceChronology: false,
+  });
 
   return {
     targetReportId: candidate.id,
@@ -440,20 +473,24 @@ export function evaluateSightingAgainstReport(
     observedAt: string;
   },
 ): Omit<MatchResult, 'targetReportId' | 'createdAt'> {
-  return computeScoreFromParts(
-    originalReport.category,
-    originalReport.attributes,
-    sighting.attributes ?? {},
-    originalReport.tags,
-    sighting.tags ?? [],
-    `${originalReport.title} ${originalReport.description}`,
-    sighting.description,
-    originalReport.location,
-    sighting.location,
-    originalReport.incidentAt,
-    sighting.observedAt,
-    true,
-  );
+  return scoreComparison({
+    category: originalReport.category,
+    source: {
+      attributes: originalReport.attributes,
+      tags: originalReport.tags,
+      text: `${originalReport.title} ${originalReport.description}`,
+      location: originalReport.location,
+      timestamp: originalReport.incidentAt,
+    },
+    target: {
+      attributes: sighting.attributes ?? {},
+      tags: sighting.tags ?? [],
+      text: sighting.description,
+      location: sighting.location,
+      timestamp: sighting.observedAt,
+    },
+    enforceChronology: true,
+  });
 }
 
 /**

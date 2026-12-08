@@ -113,6 +113,7 @@ TRACEGRID uses a deterministic-plus-LLM hybrid orchestration pipeline (`function
 ## 13. Security Measures
 
 - **Server-Side API Boundary:** `GEMINI_API_KEY` and `FIREBASE_SERVICE_ACCOUNT_JSON` stay strictly server-side and are excluded from Vite's explicit client `envPrefix`.
+- **Rate Limiting & Defensive Headers:** Express middleware enforces sliding-window rate limits (`429` + `Retry-After`), an image MIME allowlist (`jpeg`, `png`, `webp`, `gif`), and security headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`) across Express, `vercel.json`, and `firebase.json`.
 - **Firestore & Storage Rules:** `firestore.rules` locks `privateVerification` to owner/admin, blocks client writes to `auditLogs` and `imageAnalysisCache`, and validates category/reportType combinations. `storage.rules` enforces UID-scoped paths, `image/*` MIME types, and an 8 MB limit.
 - **Privacy Redaction:** `shared/tagSanitizer.ts` strips phone numbers, emails, ID keywords, and license-plate patterns from public tags; `shared/geo.utils.ts` rounds public coordinates to ~275m precision.
 - **Verification Isolation:** `GET /api/reports/:id/verification-questions` returns only `{ id, prompt, hint }`—never `expectedAnswer`.
@@ -123,13 +124,16 @@ Automated tests run via **Vitest** and **React Testing Library** (`npm test`):
 
 | Test Suite                            | Coverage Area                                                                                                                                             | Observed Result |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| `tests/reportValidation.test.ts`      | Report schema validation, invalid category/type rejection, Gemini JSON schema validation, private tag sanitization, status transitions, alert eligibility | 8/8 passed      |
+| `tests/reportValidation.test.ts`      | Report schema validation, invalid category/type rejection, Gemini JSON schema validation, private tag sanitization, status transitions, alert eligibility | 9/9 passed      |
 | `tests/matchingEngine.test.ts`        | Category-aware matching, incompatible pair rejection, contradiction penalties (species/chronology), AI Search ranking                                     | 5/5 passed      |
 | `tests/alertTargeting.test.ts`        | Geo-radius targeting, category subscriptions, duplicate-alert prevention, daily rate limiting                                                             | 3/3 passed      |
 | `tests/imageAnalysisCache.test.ts`    | Deterministic SHA-256 cache keys & Firestore cache hit path                                                                                               | 2/2 passed      |
 | `tests/ownershipVerification.test.ts` | Stripping `expectedAnswer`, self-claim prevention, reviewer authorization, alert closure & audit log creation                                             | 3/3 passed      |
+| `tests/apiRoutes.test.ts`             | Express API `/api/health`, security headers, 401 auth gate, MIME allowlist, validation errors, `verification-questions` stripping, 429 rate limiting        | 6/6 passed      |
+| `tests/orchestrator.test.ts`          | `orchestrateNewReport` private match vs community alerts, `orchestrateSightingSubmission` resilience & scoring, `dispatchNotification` stale token cleanup| 4/4 passed      |
 | `tests/exploreFiltering.test.tsx`     | Unified feed search & filtering UI behavior                                                                                                               | 1/1 passed      |
-| `tests/uiComponents.test.tsx`         | `ReportCard`, `MatchExplanationCard`, dynamic `ReportWizardPage` category switching, `firestore.rules` assertions                                         | 4/4 passed      |
+| `tests/uiComponents.test.tsx`         | `ReportCard`, `MatchExplanationCard`, dynamic `ReportWizardPage` category switching, `HeroRecoverySimulator`, `firestore.rules` assertions                | 5/5 passed      |
+| `tests/modalsAndPages.test.tsx`       | `SightingModal` & `ClaimModal` Escape-key accessibility & verification prompts, `NotificationsPage` alert prefs, `MyReportsPage` claim review & status      | 4/4 passed      |
 
 > Note: External Firebase/Gemini network calls are isolated behind mocks in unit tests; live behavior requires configured `.env` and `functions/.env` credentials.
 

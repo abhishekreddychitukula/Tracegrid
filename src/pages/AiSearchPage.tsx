@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { Briefcase, Car, PawPrint, Search, Sparkles } from 'lucide-react';
-import { CATEGORY_DEFINITIONS } from '@shared/categories.config';
+import { Search, Sparkles } from 'lucide-react';
 import type {
   GeoLocation,
   ImageAnalysisResult,
@@ -9,6 +8,7 @@ import type {
 } from '@shared/types';
 import { runAiSearchApi } from '@/services/api.service';
 import { useToast } from '@/context/ToastContext';
+import { CategorySelector } from '@/components/CategorySelector';
 import { MapLocationPicker } from '@/components/GoogleMapsWidgets';
 import { ImageUploader, type StagedImage } from '@/components/ImageUploader';
 import { MatchExplanationCard } from '@/components/MatchExplanationCard';
@@ -96,37 +96,8 @@ export function AiSearchPage() {
           <span className="block text-sm font-semibold text-slate-800">
             1. Select Category to Search
           </span>
-          <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {(['belongings', 'vehicles', 'pets'] as ReportCategory[]).map((cat) => {
-              const Icon =
-                cat === 'belongings' ? Briefcase : cat === 'vehicles' ? Car : PawPrint;
-              const selected = category === cat;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setCategory(cat)}
-                  className={`flex items-center gap-3 rounded-xl border p-3.5 text-left transition ${
-                    selected
-                      ? 'border-brand-600 bg-brand-50 ring-2 ring-brand-600/20'
-                      : 'border-slate-200 hover:bg-slate-50'
-                  }`}
-                >
-                  <Icon
-                    className={`h-5 w-5 ${selected ? 'text-brand-600' : 'text-slate-500'}`}
-                    aria-hidden="true"
-                  />
-                  <div>
-                    <p className="text-sm font-bold text-slate-900">
-                      {CATEGORY_DEFINITIONS[cat].label}
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      {CATEGORY_DEFINITIONS[cat].shortLabel} matching rules
-                    </p>
-                  </div>
-                </button>
-              );
-            })}
+          <div className="mt-2">
+            <CategorySelector value={category} onChange={setCategory} compact />
           </div>
         </div>
 

@@ -193,7 +193,7 @@ export function MyReportsPage() {
 
                 <p className="text-sm text-slate-700">{claim.description}</p>
 
-                {claim.answers.length > 0 && (
+                {(claim.answers?.length ?? 0) > 0 && (
                   <div className="space-y-2 rounded-xl bg-slate-50 p-4">
                     <p className="text-xs font-bold uppercase tracking-wide text-slate-600">
                       Claimant Verification Answers
@@ -217,6 +217,7 @@ export function MyReportsPage() {
                   <div className="space-y-3 border-t border-slate-100 pt-3">
                     <input
                       type="text"
+                      aria-label={`Review note for ${claim.claimantName}`}
                       value={reviewNotes[claim.id] || ''}
                       onChange={(e) =>
                         setReviewNotes((prev) => ({

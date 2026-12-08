@@ -117,6 +117,7 @@ export function HeroRecoverySimulator() {
               <button
                 key={sc.id}
                 type="button"
+                aria-pressed={active}
                 onClick={() => {
                   setActiveIndex(idx);
                   setPaused(true);

@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { submitSightingApi } from '@/services/api.service';
@@ -7,6 +6,7 @@ import { uploadImageToStorage } from '@/services/storage.service';
 import type { GeoLocation, Report, Sighting } from '@shared/types';
 import { MapLocationPicker } from './GoogleMapsWidgets';
 import { ImageUploader, type StagedImage } from './ImageUploader';
+import { Modal } from './Modal';
 
 export function SightingModal({
   report,
@@ -84,34 +84,18 @@ export function SightingModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="sighting-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Submit a Community Sighting"
+      subtitle={
+        <>
+          For: <span className="font-semibold">{report.title}</span>. Observations are
+          analysed safely and shared privately with the reporter. Do not confront anyone.
+        </>
+      }
     >
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
-        <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
-          <div>
-            <h2 id="sighting-modal-title" className="text-lg font-bold text-slate-900">
-              Submit a Community Sighting
-            </h2>
-            <p className="mt-1 text-xs text-slate-600">
-              For: <span className="font-semibold">{report.title}</span>. Observations are
-              analysed safely and shared privately with the reporter. Do not confront anyone.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close modal"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="mt-5 space-y-5">
+      <form onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label
               htmlFor="sighting-desc"
@@ -166,7 +150,6 @@ export function SightingModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Modal>
   );
 }

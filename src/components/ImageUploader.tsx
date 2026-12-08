@@ -176,6 +176,7 @@ export function ImageUploader({
         <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-1">
           <button
             type="button"
+            aria-pressed={mode === 'upload'}
             onClick={() => setMode('upload')}
             className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium ${
               mode === 'upload'
@@ -188,6 +189,7 @@ export function ImageUploader({
           </button>
           <button
             type="button"
+            aria-pressed={mode === 'sketch'}
             onClick={() => {
               setMode('sketch');
               setTimeout(clearCanvas, 0);
