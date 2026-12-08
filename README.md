@@ -112,7 +112,7 @@ TRACEGRID uses a deterministic-plus-LLM hybrid orchestration pipeline (`function
 
 ## 13. Security Measures
 
-- **Server-Side API Boundary:** `GEMINI_API_KEY` exists solely in `functions/.env`; never prefixed with `VITE_`.
+- **Server-Side API Boundary:** `GEMINI_API_KEY` and `FIREBASE_SERVICE_ACCOUNT_JSON` stay strictly server-side and are excluded from Vite's explicit client `envPrefix`.
 - **Firestore & Storage Rules:** `firestore.rules` locks `privateVerification` to owner/admin, blocks client writes to `auditLogs` and `imageAnalysisCache`, and validates category/reportType combinations. `storage.rules` enforces UID-scoped paths, `image/*` MIME types, and an 8 MB limit.
 - **Privacy Redaction:** `shared/tagSanitizer.ts` strips phone numbers, emails, ID keywords, and license-plate patterns from public tags; `shared/geo.utils.ts` rounds public coordinates to ~275m precision.
 - **Verification Isolation:** `GET /api/reports/:id/verification-questions` returns only `{ id, prompt, hint }`—never `expectedAnswer`.
@@ -172,8 +172,8 @@ flowchart LR
    npm run functions:build
    ```
 3. **Option A — Unified Vercel Full-Stack Deployment (Free Spark Firebase + Serverless `/api`, No Cloud Billing Needed):**
-   - Import the GitHub repository on [Vercel](https://vercel.com/new) (uses [`vercel.json`](vercel.json) and [`api/index.ts`](api/index.ts) to serve both the Vite SPA and `/api/*` from one URL).
-   - Add all `VITE_*` variables from `.env.example` (`VITE_API_BASE_URL=/api`, `VITE_USE_INLINE_IMAGES=true`) plus server secrets (`GEMINI_API_KEY`, `GEMINI_MODEL=gemini-3.5-flash-lite`, `FIREBASE_PROJECT_ID`, `FIREBASE_SERVICE_ACCOUNT_JSON`) in Vercel Project Environment Variables.
+   - Import the GitHub repository on [Vercel](https://vercel.com/new) (uses [`vercel.json`](vercel.json) and [`api/[...path].ts`](api/%5B...path%5D.ts) to serve both the Vite SPA and `/api/*` from one URL).
+   - Add all frontend variables from `.env.example` (`FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_STORAGE_BUCKET`, `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_APP_ID`, `FIREBASE_VAPID_KEY`, `GOOGLE_MAPS_API_KEY`, `API_BASE_URL=/api`, `USE_INLINE_IMAGES=true`) plus server secrets (`GEMINI_API_KEY`, `GEMINI_MODEL=gemini-3.5-flash-lite`, `FIREBASE_SERVICE_ACCOUNT_JSON`) in Vercel Project Environment Variables.
    - Deploy Firestore rules/indexes via `npx firebase-tools deploy --only firestore` and add your `*.vercel.app` domain to **Firebase Console -> Authentication -> Settings -> Authorized domains**.
 4. **Option B — Firebase Hosting + Cloud Functions (Blaze Plan):**
    - Copy `firebase.blaze.json` over `firebase.json` and run `npx firebase-tools deploy`.
@@ -182,7 +182,7 @@ flowchart LR
 
 See [`.env.example`](.env.example) for all required variables:
 
-- Frontend (`.env`): `VITE_FIREBASE_*`, `VITE_FIREBASE_VAPID_KEY`, `GOOGLE_MAPS_API_KEY`, `VITE_API_BASE_URL`
+- Frontend (`.env`): `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_STORAGE_BUCKET`, `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_APP_ID`, `FIREBASE_VAPID_KEY`, `GOOGLE_MAPS_API_KEY`, `API_BASE_URL`
 - Server (`functions/.env` or Vercel Env Vars): `GEMINI_API_KEY`, `GEMINI_MODEL`, `FIREBASE_PROJECT_ID`, `FIREBASE_SERVICE_ACCOUNT_JSON`, `ALLOWED_ORIGIN`
 
 ## 19. Live Demo Link

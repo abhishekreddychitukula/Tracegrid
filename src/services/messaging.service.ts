@@ -19,7 +19,7 @@ export async function requestFcmPushToken(): Promise<{
       token: null,
       status: 'unconfigured',
       message:
-        'VITE_FIREBASE_VAPID_KEY is not configured. In-app notifications remain active.',
+        'FIREBASE_VAPID_KEY is not configured. In-app notifications remain active.',
     };
   }
 

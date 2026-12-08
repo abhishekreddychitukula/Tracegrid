@@ -20,12 +20,28 @@ const cleanEnv = (val: string | undefined): string =>
   (val || '').trim().replace(/^["']|["']$/g, '');
 
 const firebaseConfig = {
-  apiKey: cleanEnv(import.meta.env.VITE_FIREBASE_API_KEY),
-  authDomain: cleanEnv(import.meta.env.VITE_FIREBASE_AUTH_DOMAIN),
-  projectId: cleanEnv(import.meta.env.VITE_FIREBASE_PROJECT_ID),
-  storageBucket: cleanEnv(import.meta.env.VITE_FIREBASE_STORAGE_BUCKET),
-  messagingSenderId: cleanEnv(import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID),
-  appId: cleanEnv(import.meta.env.VITE_FIREBASE_APP_ID),
+  apiKey: cleanEnv(
+    import.meta.env.FIREBASE_API_KEY || import.meta.env.VITE_FIREBASE_API_KEY,
+  ),
+  authDomain: cleanEnv(
+    import.meta.env.FIREBASE_AUTH_DOMAIN ||
+      import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  ),
+  projectId: cleanEnv(
+    import.meta.env.FIREBASE_PROJECT_ID ||
+      import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  ),
+  storageBucket: cleanEnv(
+    import.meta.env.FIREBASE_STORAGE_BUCKET ||
+      import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  ),
+  messagingSenderId: cleanEnv(
+    import.meta.env.FIREBASE_MESSAGING_SENDER_ID ||
+      import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  ),
+  appId: cleanEnv(
+    import.meta.env.FIREBASE_APP_ID || import.meta.env.VITE_FIREBASE_APP_ID,
+  ),
 };
 
 export const isFirebaseConfigured = Boolean(
@@ -43,7 +59,9 @@ export const isGoogleMapsConfigured = Boolean(
   googleMapsApiKey && !googleMapsApiKey.startsWith('your-'),
 );
 
-export const fcmVapidKey = cleanEnv(import.meta.env.VITE_FIREBASE_VAPID_KEY);
+export const fcmVapidKey = cleanEnv(
+  import.meta.env.FIREBASE_VAPID_KEY || import.meta.env.VITE_FIREBASE_VAPID_KEY,
+);
 
 let app: FirebaseApp | null = null;
 let auth: Auth | null = null;
@@ -56,7 +74,10 @@ if (isFirebaseConfigured) {
   db = getFirestore(app);
   storage = getStorage(app);
 
-  if (import.meta.env.VITE_USE_EMULATORS === "true") {
+  if (
+    (import.meta.env.USE_EMULATORS || import.meta.env.VITE_USE_EMULATORS) ===
+    'true'
+  ) {
     try {
       connectAuthEmulator(auth, "http://127.0.0.1:9099", {
         disableWarnings: true,

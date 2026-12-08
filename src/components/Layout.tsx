@@ -178,7 +178,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <ServiceNotice
               kind="warning"
               title="Firebase client environment variables not configured"
-              message="Add VITE_FIREBASE_* keys to .env (and GEMINI_API_KEY to functions/.env) to connect live Authentication, Firestore, Storage, FCM, and Gemini API. See .env.example and README.md."
+              message="Add FIREBASE_* keys to .env (and GEMINI_API_KEY to functions/.env or Vercel Env Vars) to connect live Authentication, Firestore, Storage, FCM, and Gemini API. See .env.example and README.md."
             />
           </div>
         )}

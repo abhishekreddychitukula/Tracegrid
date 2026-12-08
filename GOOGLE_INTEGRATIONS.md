@@ -54,7 +54,7 @@ TRACEGRID is built on a unified Google Cloud and Firebase architecture. Each int
    - `functions/src/index.ts`
 6. **What happens when the service fails:**
    - Public browsing (`/explore`, `/map`, `/reports/:id`, `/ai-search`) remains accessible.
-   - Protected write actions prompt the user to sign in or show a configuration banner if `VITE_FIREBASE_*` keys are missing.
+   - Protected write actions prompt the user to sign in or show a configuration banner if `FIREBASE_*` client keys are missing.
 7. **How the integration can be verified:**
    - Sign in on `/auth`, inspect `Authorization` header on `POST /api/reports`, and verify unauthenticated `POST /api/reports` returns HTTP `401`.
 
@@ -150,4 +150,4 @@ TRACEGRID is built on a unified Google Cloud and Firebase architecture. Each int
    - If browser notification permission is denied, VAPID key is missing, or the browser does not support Web Push, the in-app Notification Centre (`/notifications`) continues working reliably without error.
 7. **How the integration can be verified:**
    - Run `npm test` (`tests/alertTargeting.test.ts`) to verify geo-radius filtering, category subscriptions, deduplication, and daily rate limits.
-   - Enable browser push on `/notifications` with a valid `VITE_FIREBASE_VAPID_KEY` and publish a stolen vehicle report within range from another account.
+   - Enable browser push on `/notifications` with a valid `FIREBASE_VAPID_KEY` and publish a stolen vehicle report within range from another account.

@@ -4,7 +4,21 @@ import path from 'node:path';
 
 export default defineConfig({
   plugins: [react()],
-  envPrefix: ['VITE_', 'GOOGLE_MAPS_'],
+  // Expose only explicit public client variables (never GEMINI_API_KEY or FIREBASE_SERVICE_ACCOUNT_*)
+  envPrefix: [
+    'FIREBASE_API_KEY',
+    'FIREBASE_AUTH_DOMAIN',
+    'FIREBASE_PROJECT_ID',
+    'FIREBASE_STORAGE_BUCKET',
+    'FIREBASE_MESSAGING_SENDER_ID',
+    'FIREBASE_APP_ID',
+    'FIREBASE_VAPID_KEY',
+    'GOOGLE_MAPS_API_KEY',
+    'API_BASE_URL',
+    'USE_EMULATORS',
+    'USE_INLINE_IMAGES',
+    'VITE_',
+  ],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, 'src'),
