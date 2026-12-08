@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "build": "tsc",
+    "start": "node lib/functions/src/server.js",
     "serve": "npm run build && firebase emulators:start --only functions",
     "test": "vitest run"
   },

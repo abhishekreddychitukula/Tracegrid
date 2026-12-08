@@ -1,6 +1,6 @@
 import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
-import { getApps, initializeApp } from 'firebase-admin/app';
+import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth, type DecodedIdToken } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getMessaging } from 'firebase-admin/messaging';
@@ -36,7 +36,16 @@ import {
 } from './services/recoveryOrchestrator.service.js';
 
 if (getApps().length === 0) {
-  initializeApp();
+  const rawServiceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim();
+  if (rawServiceAccount) {
+    initializeApp({
+      credential: cert(JSON.parse(rawServiceAccount)),
+    });
+  } else {
+    initializeApp({
+      projectId: process.env.FIREBASE_PROJECT_ID || undefined,
+    });
+  }
 }
 
 const db = getFirestore();
@@ -453,6 +462,8 @@ app.use(
 app.use(express.json({ limit: '10mb' }));
 app.use('/api', router);
 app.use('/', router);
+
+export { app };
 
 export const api = onRequest(
   {

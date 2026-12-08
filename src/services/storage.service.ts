@@ -25,6 +25,7 @@ export function validateImageFile(file: File): void {
 export async function fileToResizedBase64(
   file: File,
   maxDimension = 1024,
+  quality = 0.84,
 ): Promise<{ base64: string; mimeType: string; dataUrl: string }> {
   validateImageFile(file);
 
@@ -62,8 +63,8 @@ export async function fileToResizedBase64(
         return;
       }
       ctx.drawImage(img, 0, 0, width, height);
-      const outMime = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
-      const compressedUrl = canvas.toDataURL(outMime, 0.84);
+      const outMime = file.type === 'image/png' && quality >= 0.8 ? 'image/png' : 'image/jpeg';
+      const compressedUrl = canvas.toDataURL(outMime, quality);
       resolve({
         base64: compressedUrl.replace(/^data:[^;]+;base64,/, ''),
         mimeType: outMime,
@@ -87,20 +88,31 @@ export async function uploadImageToStorage(
   referenceType: ImageReferenceType,
 ): Promise<ReportImage> {
   validateImageFile(file);
-  if (!storage) {
-    throw new Error('Firebase Storage is not configured.');
+
+  const useInlineOnly = import.meta.env.VITE_USE_INLINE_IMAGES === 'true';
+
+  if (storage && !useInlineOnly) {
+    try {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 64);
+      const storagePath = `${folder}/${uid}/${Date.now()}_${safeName}`;
+      const storageRef = ref(storage, storagePath);
+
+      await uploadBytes(storageRef, file, { contentType: file.type });
+      const url = await getDownloadURL(storageRef);
+
+      return {
+        url,
+        storagePath,
+        referenceType,
+      };
+    } catch {
+      // Gracefully fall back to compact compressed data URL on Spark plan without Storage bucket
+    }
   }
 
-  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 64);
-  const storagePath = `${folder}/${uid}/${Date.now()}_${safeName}`;
-  const storageRef = ref(storage, storagePath);
-
-  await uploadBytes(storageRef, file, { contentType: file.type });
-  const url = await getDownloadURL(storageRef);
-
+  const compact = await fileToResizedBase64(file, 640, 0.72);
   return {
-    url,
-    storagePath,
+    url: compact.dataUrl,
     referenceType,
   };
 }
