@@ -34,6 +34,8 @@ export interface RawGeminiAnalysis {
   confidenceNote: string;
 }
 
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+
 function getGeminiClient(): { client: GoogleGenAI; model: string } {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
@@ -43,11 +45,38 @@ function getGeminiClient(): { client: GoogleGenAI; model: string } {
     );
   }
   const useVertexAi = process.env.GEMINI_VERTEXAI === 'true';
-  const model = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
+  const configured = process.env.GEMINI_MODEL?.trim();
+  // Upgrade legacy gemini-2.5-flash automatically when unavailable to new API keys
+  const model =
+    !configured || configured === 'gemini-2.5-flash'
+      ? DEFAULT_GEMINI_MODEL
+      : configured;
   return {
     client: new GoogleGenAI(useVertexAi ? { apiKey, vertexai: true } : { apiKey }),
     model,
   };
+}
+
+async function generateWithFallback(
+  client: GoogleGenAI,
+  model: string,
+  params: Omit<Parameters<GoogleGenAI['models']['generateContent']>[0], 'model'>,
+) {
+  try {
+    return await client.models.generateContent({ model, ...params });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : '';
+    if (
+      model !== DEFAULT_GEMINI_MODEL &&
+      (msg.includes('404') || msg.includes('NOT_FOUND') || msg.includes('no longer available'))
+    ) {
+      return await client.models.generateContent({
+        model: DEFAULT_GEMINI_MODEL,
+        ...params,
+      });
+    }
+    throw err;
+  }
 }
 
 function buildCategoryPrompt(
@@ -131,8 +160,7 @@ export async function analyzeWithGemini(
   }
 
   try {
-    const response = await client.models.generateContent({
-      model,
+    const response = await generateWithFallback(client, model, {
       contents: [{ role: 'user', parts }],
       config: {
         temperature: 0.2,
@@ -206,8 +234,7 @@ export async function evaluateClaimConsistencyWithGemini(
 
   try {
     const { client, model } = getGeminiClient();
-    const response = await client.models.generateContent({
-      model,
+    const response = await generateWithFallback(client, model, {
       contents: [
         {
           role: 'user',

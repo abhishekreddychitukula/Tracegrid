@@ -6,7 +6,7 @@ TRACEGRID is built on a unified Google Cloud and Firebase architecture. Each int
 
 ## 1. Google Gemini API (`@google/genai`)
 
-1. **Google service:** Google Gemini API (`gemini-2.5-flash` default, configurable via `GEMINI_MODEL`).
+1. **Google service:** Google Gemini API (`gemini-3.5-flash-lite` default, configurable via `GEMINI_MODEL`).
 2. **Why it is used:** Multimodal understanding of actual photographs, AI-generated reference images, and rough user sketches; structured JSON attribute extraction; tag suggestion; verification-question suggestion; and advisory consistency comparison during claim reviews.
 3. **Which features depend on it:**
    - Intelligent Report Creation Wizard (`Analyse with Gemini` button)
