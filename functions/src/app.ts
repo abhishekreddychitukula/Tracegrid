@@ -37,6 +37,7 @@ import {
 function resolveAdminInit(): {
   projectId: string | undefined;
   credentialMode: 'service_account_json' | 'service_account_file' | 'default_credentials';
+  initError?: string;
 } {
   let projectId =
     process.env.FIREBASE_PROJECT_ID?.trim() ||
@@ -64,19 +65,28 @@ function resolveAdminInit(): {
     }
   }
 
-  const rawJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim();
+  let initError: string | undefined;
+  let rawJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim();
   if (rawJson) {
-    const parsed = JSON.parse(rawJson) as ServiceAccount & { project_id?: string };
-    if (getApps().length === 0) {
-      initializeApp({
-        credential: cert(parsed),
-        projectId: projectId || parsed.project_id,
-      });
+    if (rawJson.startsWith('FIREBASE_SERVICE_ACCOUNT_JSON=')) {
+      rawJson = rawJson.slice('FIREBASE_SERVICE_ACCOUNT_JSON='.length).trim();
     }
-    return {
-      projectId: projectId || parsed.project_id,
-      credentialMode: 'service_account_json',
-    };
+    try {
+      const parsed = JSON.parse(rawJson) as ServiceAccount & { project_id?: string };
+      if (getApps().length === 0) {
+        initializeApp({
+          credential: cert(parsed),
+          projectId: projectId || parsed.project_id,
+        });
+      }
+      return {
+        projectId: projectId || parsed.project_id,
+        credentialMode: 'service_account_json',
+      };
+    } catch (err) {
+      initError = `Invalid FIREBASE_SERVICE_ACCOUNT_JSON: ${err instanceof Error ? err.message : 'JSON parse failed'}`;
+      console.error('[AdminInit]', initError);
+    }
   }
 
   const keyFileCandidates = [
@@ -87,26 +97,30 @@ function resolveAdminInit(): {
 
   for (const keyPath of keyFileCandidates) {
     if (fs.existsSync(keyPath)) {
-      const parsed = JSON.parse(fs.readFileSync(keyPath, 'utf8')) as ServiceAccount & {
-        project_id?: string;
-      };
-      if (getApps().length === 0) {
-        initializeApp({
-          credential: cert(parsed),
+      try {
+        const parsed = JSON.parse(fs.readFileSync(keyPath, 'utf8')) as ServiceAccount & {
+          project_id?: string;
+        };
+        if (getApps().length === 0) {
+          initializeApp({
+            credential: cert(parsed),
+            projectId: projectId || parsed.project_id,
+          });
+        }
+        return {
           projectId: projectId || parsed.project_id,
-        });
+          credentialMode: 'service_account_file',
+        };
+      } catch (err) {
+        initError = `Invalid serviceAccountKey.json: ${err instanceof Error ? err.message : 'JSON parse failed'}`;
       }
-      return {
-        projectId: projectId || parsed.project_id,
-        credentialMode: 'service_account_file',
-      };
     }
   }
 
   if (getApps().length === 0) {
     initializeApp({ projectId: projectId || undefined });
   }
-  return { projectId, credentialMode: 'default_credentials' };
+  return { projectId, credentialMode: 'default_credentials', initError };
 }
 
 export const adminInitInfo = resolveAdminInit();
@@ -177,10 +191,11 @@ const router = express.Router();
 
 router.get('/health', (_req: Request, res: Response) => {
   res.json({
-    ok: true,
+    ok: !adminInitInfo.initError,
     service: 'tracegrid-api',
     projectId: adminInitInfo.projectId || null,
     credentialMode: adminInitInfo.credentialMode,
+    initError: adminInitInfo.initError || null,
     geminiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
     timestamp: new Date().toISOString(),
   });

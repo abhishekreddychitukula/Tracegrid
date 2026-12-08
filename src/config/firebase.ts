@@ -16,27 +16,34 @@ import {
   type FirebaseStorage,
 } from "firebase/storage";
 
+const cleanEnv = (val: string | undefined): string =>
+  (val || '').trim().replace(/^["']|["']$/g, '');
+
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "",
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "",
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "",
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "",
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "",
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || "",
+  apiKey: cleanEnv(import.meta.env.VITE_FIREBASE_API_KEY),
+  authDomain: cleanEnv(import.meta.env.VITE_FIREBASE_AUTH_DOMAIN),
+  projectId: cleanEnv(import.meta.env.VITE_FIREBASE_PROJECT_ID),
+  storageBucket: cleanEnv(import.meta.env.VITE_FIREBASE_STORAGE_BUCKET),
+  messagingSenderId: cleanEnv(import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID),
+  appId: cleanEnv(import.meta.env.VITE_FIREBASE_APP_ID),
 };
 
 export const isFirebaseConfigured = Boolean(
   firebaseConfig.apiKey &&
-  firebaseConfig.projectId &&
-  !firebaseConfig.apiKey.startsWith("your-"),
+    firebaseConfig.projectId &&
+    !firebaseConfig.apiKey.startsWith('your-') &&
+    !firebaseConfig.apiKey.includes('\n') &&
+    !firebaseConfig.apiKey.includes('='),
 );
 
-export const googleMapsApiKey = import.meta.env.GOOGLE_MAPS_API_KEY || "";
+export const googleMapsApiKey = cleanEnv(
+  import.meta.env.VITE_GOOGLE_MAPS_API_KEY,
+);
 export const isGoogleMapsConfigured = Boolean(
-  googleMapsApiKey && !googleMapsApiKey.startsWith("your-"),
+  googleMapsApiKey && !googleMapsApiKey.startsWith('your-'),
 );
 
-export const fcmVapidKey = import.meta.env.VITE_FIREBASE_VAPID_KEY || "";
+export const fcmVapidKey = cleanEnv(import.meta.env.VITE_FIREBASE_VAPID_KEY);
 
 let app: FirebaseApp | null = null;
 let auth: Auth | null = null;
