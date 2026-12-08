@@ -75,6 +75,10 @@ async function generateWithFallback(
         ...params,
       });
     }
+    if (msg.includes('503') || msg.includes('UNAVAILABLE')) {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      return await client.models.generateContent({ model, ...params });
+    }
     throw err;
   }
 }
