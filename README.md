@@ -165,24 +165,22 @@ flowchart LR
    npm run build
    npm run functions:build
    ```
-3. Configure Firebase project:
-   - Copy `.firebaserc.example` to `.firebaserc` and set your Firebase project ID.
-   - Copy `.env.example` to `.env` and `functions/.env`, filling in your Firebase, Google Maps, and Gemini keys.
-4. Deploy to Firebase Hosting, Cloud Functions, Firestore Rules/Indexes, and Storage Rules:
-   ```bash
-   npx firebase-tools login
-   npx firebase-tools deploy
-   ```
+3. **Option A — Unified Vercel Full-Stack Deployment (Free Spark Firebase + Serverless `/api`, No Cloud Billing Needed):**
+   - Import the GitHub repository on [Vercel](https://vercel.com/new) (uses [`vercel.json`](vercel.json) and [`api/index.ts`](api/index.ts) to serve both the Vite SPA and `/api/*` from one URL).
+   - Add all `VITE_*` variables from `.env.example` (`VITE_API_BASE_URL=/api`, `VITE_USE_INLINE_IMAGES=true`) plus server secrets (`GEMINI_API_KEY`, `GEMINI_MODEL=gemini-3.5-flash-lite`, `FIREBASE_PROJECT_ID`, `FIREBASE_SERVICE_ACCOUNT_JSON`) in Vercel Project Environment Variables.
+   - Deploy Firestore rules/indexes via `npx firebase-tools deploy --only firestore` and add your `*.vercel.app` domain to **Firebase Console -> Authentication -> Settings -> Authorized domains**.
+4. **Option B — Firebase Hosting + Cloud Functions (Blaze Plan):**
+   - Copy `firebase.blaze.json` over `firebase.json` and run `npx firebase-tools deploy`.
 
 ## 18. Environment Configuration
 
 See [`.env.example`](.env.example) for all required variables:
 - Frontend (`.env`): `VITE_FIREBASE_*`, `VITE_FIREBASE_VAPID_KEY`, `VITE_GOOGLE_MAPS_API_KEY`, `VITE_API_BASE_URL`
-- Server (`functions/.env`): `GEMINI_API_KEY`, `GEMINI_MODEL`, `ALLOWED_ORIGIN`
+- Server (`functions/.env` or Vercel Env Vars): `GEMINI_API_KEY`, `GEMINI_MODEL`, `FIREBASE_PROJECT_ID`, `FIREBASE_SERVICE_ACCOUNT_JSON`, `ALLOWED_ORIGIN`
 
 ## 19. Live Demo Link
 
-Deploy with `npx firebase-tools deploy` after configuring `.firebaserc`, `.env`, and `functions/.env` to publish the live Firebase Hosting URL (`https://<your-project-id>.web.app`).
+Deploy to **Vercel** (unified frontend + `/api/*` serverless backend) or **Firebase Hosting** (`npx firebase-tools deploy`) after configuring your environment variables.
 
 ## 20. Limitations & Future Improvements
 
