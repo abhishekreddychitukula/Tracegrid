@@ -161,6 +161,31 @@ flowchart LR
   API -->|Private Q&A + Audit Logs| FS
 ```
 
+### Recovery Decision Pipeline
+
+```mermaid
+flowchart LR
+  Intake[Multimodal Intake] --> Extract[Gemini JSON + Zod + Tag Sanitizer]
+  Extract --> Match[Deterministic Attribute & Geo Matching]
+  Match -->|Belongings Lost/Found| Private[Private Match Notification]
+  Match -->|Missing/Stolen Vehicle or Missing Pet| Alert[Targeted Geo-Fenced Community Alert]
+  Private --> Verify[Private Verification Q&A & Claim Review]
+  Alert --> Sighting[Scored Community Sighting] --> Verify
+  Verify --> Audit[Audit Trail & Safe Recovery Closure]
+```
+
+### Repository Structure
+
+| Folder / File | Purpose |
+| --- | --- |
+| `src/` | React + TypeScript + Vite frontend (`pages/`, `components/`, `services/`, `context/`) |
+| `shared/` | Single source of truth shared by UI and backend (`types.ts`, `categories.config.ts`, `matching.service.ts`, `reportValidation.schema.ts`, `tagSanitizer.ts`, `geo.utils.ts`) |
+| `functions/src/` | Express API (`app.ts`, `routes/`, `middleware/`) and recovery/alert/Gemini services |
+| `api/[...path].ts` | Vercel serverless adapter re-exporting `functions/src/app.ts` |
+| `tests/` | Vitest + React Testing Library automated test suites |
+| `public/` | Static assets and `firebase-messaging-sw.js` push worker |
+| `SECURITY.md` / `ACCESSIBILITY.md` / `TEST_RESULTS.md` | Security boundary docs, accessibility notes, and captured test results |
+
 ## 17. Deployment Instructions
 
 1. Install dependencies:
@@ -191,7 +216,9 @@ See [`.env.example`](.env.example) for all required variables:
 
 ## 19. Live Demo Link
 
-Deploy to **Vercel** (unified frontend + `/api/*` serverless backend) or **Firebase Hosting** (`npx firebase-tools deploy`) after configuring your environment variables.
+Live deployment: **[https://tracegrid-mu.vercel.app](https://tracegrid-mu.vercel.app)** (unified Vercel SPA + `/api/*` serverless backend connected to Firebase Auth, Cloud Firestore, FCM, Google Maps Platform, and Google Gemini API).
+
+See also: [SECURITY.md](SECURITY.md) | [ACCESSIBILITY.md](ACCESSIBILITY.md) | [TEST_RESULTS.md](TEST_RESULTS.md) | [GOOGLE_INTEGRATIONS.md](GOOGLE_INTEGRATIONS.md)
 
 ## 20. Limitations & Future Improvements
 

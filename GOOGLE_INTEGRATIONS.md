@@ -46,12 +46,13 @@ TRACEGRID is built on a unified Google Cloud and Firebase architecture. Each int
    - Server-side Bearer token verification in Cloud Functions (`requireAuth` middleware)
 4. **How the integration works:**
    - `src/context/AuthContext.tsx` subscribes to `onAuthStateChanged` and initializes `users/{uid}` profiles in Firestore.
-   - `src/services/api.service.ts` attaches `Authorization: Bearer <idToken>` to authenticated API calls; `functions/src/index.ts` verifies tokens via `firebase-admin/auth`.
+   - `src/services/api.service.ts` attaches `Authorization: Bearer <idToken>` to authenticated API calls; `functions/src/middleware/auth.middleware.ts` verifies tokens via `firebase-admin/auth`.
 5. **Relevant source files:**
    - `src/config/firebase.ts`
    - `src/context/AuthContext.tsx`
    - `src/pages/AuthPage.tsx`
-   - `functions/src/index.ts`
+   - `functions/src/middleware/auth.middleware.ts`
+   - `functions/src/app.ts`
 6. **What happens when the service fails:**
    - Public browsing (`/explore`, `/map`, `/reports/:id`, `/ai-search`) remains accessible.
    - Protected write actions prompt the user to sign in or show a configuration banner if `FIREBASE_*` client keys are missing.
@@ -124,8 +125,9 @@ TRACEGRID is built on a unified Google Cloud and Firebase architecture. Each int
    - `shared/geo.utils.ts`
 6. **What happens when the service fails:**
    - If `GOOGLE_MAPS_API_KEY` is unconfigured or fails to load, `MapLocationPicker` gracefully falls back to GPS + manual coordinate/area entry and `ReportsMapView` displays clickable report location cards.
-7. **How the integration can be verified:**
-   - Configure `GOOGLE_MAPS_API_KEY` in `.env`, visit `/map`, click markers to inspect InfoWindows, and click on the map in `/report` to place coordinates.
+7. **How the integration can be verified & key restrictions:**
+   - Restrict `GOOGLE_MAPS_API_KEY` in Google Cloud Console by **HTTP referrers** (`http://localhost:5173/*`, `https://tracegrid-mu.vercel.app/*`) and limit **API restrictions** to `Maps JavaScript API`.
+   - Configure `GOOGLE_MAPS_API_KEY` in `.env` (or Vercel Environment Variables), visit `/map`, click markers to inspect InfoWindows, and click on the map in `/report` to place coordinates.
 
 ---
 

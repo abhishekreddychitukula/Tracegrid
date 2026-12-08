@@ -150,7 +150,7 @@ export function NotificationsPage() {
             description="When a local vehicle/pet alert, potential match, sighting, or claim update arrives, it will appear here."
           />
         ) : (
-          <ul className="space-y-3">
+          <ul aria-live="polite" className="space-y-3">
             {notifications.map((n) => (
               <li
                 key={n.id}
@@ -161,6 +161,11 @@ export function NotificationsPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2">
+                      {!n.read && (
+                        <span className="rounded bg-brand-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-800">
+                          Unread
+                        </span>
+                      )}
                       {n.type === 'urgent_alert' && (
                         <ShieldAlert className="h-4 w-4 text-rose-600" aria-hidden="true" />
                       )}

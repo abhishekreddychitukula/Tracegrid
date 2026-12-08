@@ -14,6 +14,14 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.role == 'admin';
     }
 
+    function isModerator() {
+      return isSignedIn() && (request.auth.token.role == 'moderator' || isAdmin());
+    }
+
+    function hasNoRawPiiFields(data) {
+      return !('phone' in data) && !('email' in data) && !('licensePlate' in data);
+    }
+
     function isValidCategory(cat) {
       return cat in ['belongings', 'vehicles', 'pets'];
     }
@@ -47,6 +55,7 @@ service cloud.firestore {
         && isValidCategory(request.resource.data.category)
         && isValidReportType(request.resource.data.category, request.resource.data.reportType)
         && isValidStatus(request.resource.data.status)
+        && hasNoRawPiiFields(request.resource.data)
         && request.resource.data.description is string
         && request.resource.data.description.size() >= 10
         && request.resource.data.description.size() <= 4000;
@@ -93,11 +102,18 @@ service cloud.firestore {
       allow create: if isSignedIn()
         && request.resource.data.reporterId == request.auth.uid
         && request.resource.data.reportId is string
+        && exists(/databases/$(database)/documents/reports/$(request.resource.data.reportId))
+        && hasNoRawPiiFields(request.resource.data)
         && request.resource.data.description is string
         && request.resource.data.description.size() >= 5;
-      allow update: if isAdmin() || (
+      allow update: if isAdmin() || isModerator() || (
         isSignedIn()
         && get(/databases/$(database)/documents/reports/$(resource.data.reportId)).data.reporterId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'matchScore',
+          'matchExplanation',
+          'evidenceSignals'
+        ])
       );
       allow delete: if isAdmin();
     }
@@ -108,12 +124,12 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Ownership claims — restricted to claimant, verified report owner, and admin
+    // Ownership claims — restricted to claimant, verified report owner, moderator, and admin
     match /claims/{claimId} {
       allow read: if isSignedIn() && (
         resource.data.claimantId == request.auth.uid
         || resource.data.reportOwnerId == request.auth.uid
-        || isAdmin()
+        || isModerator()
       );
       allow create: if isSignedIn()
         && request.resource.data.claimantId == request.auth.uid
@@ -122,7 +138,7 @@ service cloud.firestore {
         && request.resource.data.reportOwnerId == get(/databases/$(database)/documents/reports/$(request.resource.data.reportId)).data.reporterId
         && request.resource.data.claimantId != request.resource.data.reportOwnerId
         && request.resource.data.status == 'pending';
-      allow update: if isAdmin() || (
+      allow update: if isModerator() || (
         isSignedIn()
         && resource.data.reportOwnerId == request.auth.uid
         && get(/databases/$(database)/documents/reports/$(resource.data.reportId)).data.reporterId == request.auth.uid

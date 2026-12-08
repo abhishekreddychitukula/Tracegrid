@@ -107,17 +107,23 @@ describe('6 & UI Verification: Unified Report Card, Explainable Match, Dynamic W
     expect(screen.queryByRole('button', { name: 'Stolen' })).not.toBeInTheDocument();
   });
 
-  it('verifies Firestore security rules restrict privateVerification, auditLogs, and claim ownership', () => {
+  it('verifies Firestore security rules restrict privateVerification, auditLogs, PII fields, and claim ownership', () => {
     const rules = fs.readFileSync(path.resolve(process.cwd(), 'firestore.rules'), 'utf8');
+    const storageRules = fs.readFileSync(path.resolve(process.cwd(), 'storage.rules'), 'utf8');
     expect(rules).toContain('match /privateVerification/{docId}');
     expect(rules).toContain('match /auditLogs/{logId}');
     expect(rules).toContain('allow write: if false;');
     expect(rules).toContain('match /imageAnalysisCache/{hash}');
-    expect(rules).toContain(
+    expect(rules).toContain('hasNoRawPiiFields(request.resource.data)');
+    expect(rules).toContain('exists(/databases/$(database)/documents/reports/$(request.resource.data.reportId))');
+    expect(
+      rules,
+    ).toContain(
       'request.resource.data.reportOwnerId == get(/databases/$(database)/documents/reports/$(request.resource.data.reportId)).data.reporterId',
     );
     expect(rules).toContain('request.resource.data.claimantId != request.resource.data.reportOwnerId');
     expect(rules).toContain("request.resource.data.diff(resource.data).affectedKeys().hasOnly([");
+    expect(storageRules).toContain('allow read: if isSignedIn() && request.auth.uid == userId;');
   });
 
   it('cycles and switches scenarios in HeroRecoverySimulator', async () => {
