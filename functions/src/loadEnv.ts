@@ -33,7 +33,6 @@ function parseAndInjectEnv(filePath: string): void {
     const key = line.slice(0, eqIdx).trim();
     let val = line.slice(eqIdx + 1).trim();
 
-    // Support multi-line JSON values (e.g. pasted Firebase service account JSON)
     const strippedStart = val.replace(/^['"]/, '');
     if (strippedStart.startsWith('{') && !tryParseJson(stripMatchingQuotes(val))) {
       const buffer = [val];
@@ -50,20 +49,22 @@ function parseAndInjectEnv(filePath: string): void {
       val = stripMatchingQuotes(val);
     }
 
-    if (key) {
+    if (key && val && !val.startsWith('your-')) {
       process.env[key] = val;
     }
   }
 }
 
-const candidates = [
-  path.resolve(process.cwd(), '.env'),
-  path.resolve(process.cwd(), 'functions/.env'),
-  path.resolve(__dirname, '../../.env'),
+// Load only functions/.env (avoid accidentally reading frontend/placeholder root .env)
+const functionsEnvCandidates = [
   path.resolve(__dirname, '../../../.env'),
-  path.resolve(__dirname, '../../../../functions/.env'),
+  path.resolve(process.cwd(), 'functions/.env'),
+  path.resolve(process.cwd(), '.env'),
 ];
 
-for (const candidate of candidates) {
-  parseAndInjectEnv(candidate);
+for (const candidate of functionsEnvCandidates) {
+  if (fs.existsSync(candidate)) {
+    parseAndInjectEnv(candidate);
+    break;
+  }
 }
