@@ -77,9 +77,10 @@ export async function runAiSearchApi(input: {
   imageBase64?: string;
   mimeType?: string;
   description?: string;
-  city?: string;
-  lat?: number;
-  lng?: number;
+  city: string;
+  lat: number;
+  lng: number;
+  incidentAt?: string;
 }): Promise<{
   analysis: ImageAnalysisResult | null;
   results: MatchResult[];

@@ -15,10 +15,12 @@ export function MapLocationPicker({
   value,
   onChange,
   label = 'Approximate Area / Location',
+  required = false,
 }: {
   value: GeoLocation;
   onChange: (next: GeoLocation) => void;
   label?: string;
+  required?: boolean;
 }) {
   const [locating, setLocating] = useState(false);
 
@@ -45,9 +47,15 @@ export function MapLocationPicker({
         <div className="flex-1">
           <label className="block text-sm font-medium text-slate-700">
             {label}
+            {required && (
+              <span className="ml-0.5 text-rose-600" aria-hidden="true">
+                *
+              </span>
+            )}
           </label>
           <input
             type="text"
+            required={required}
             value={value.approximateLabel}
             onChange={(e) =>
               onChange({ ...value, approximateLabel: e.target.value })
@@ -104,10 +112,16 @@ export function MapLocationPicker({
         <div>
           <label className="block text-xs font-medium text-slate-600">
             Latitude (approx.)
+            {required && (
+              <span className="ml-0.5 text-rose-600" aria-hidden="true">
+                *
+              </span>
+            )}
           </label>
           <input
             type="number"
             step="0.0001"
+            required={required}
             value={value.lat}
             onChange={(e) =>
               onChange({ ...value, lat: Number(e.target.value) || 0 })
@@ -118,10 +132,16 @@ export function MapLocationPicker({
         <div>
           <label className="block text-xs font-medium text-slate-600">
             Longitude (approx.)
+            {required && (
+              <span className="ml-0.5 text-rose-600" aria-hidden="true">
+                *
+              </span>
+            )}
           </label>
           <input
             type="number"
             step="0.0001"
+            required={required}
             value={value.lng}
             onChange={(e) =>
               onChange({ ...value, lng: Number(e.target.value) || 0 })

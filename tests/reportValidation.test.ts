@@ -58,6 +58,32 @@ describe('1. Report Creation & Category-Aware Validation', () => {
     });
     expect(res.success).toBe(false);
   });
+
+  it('rejects reports missing mandatory category attributes (e.g. colour, objectType, species)', () => {
+    const missingColour = createReportSchema.safeParse({
+      ...basePayload,
+      category: 'belongings',
+      reportType: 'lost',
+      attributes: { objectType: 'Backpack' },
+    });
+    expect(missingColour.success).toBe(false);
+
+    const missingVehicleMake = createReportSchema.safeParse({
+      ...basePayload,
+      category: 'vehicles',
+      reportType: 'stolen',
+      attributes: { vehicleType: 'Motorcycle', colour: 'Black' },
+    });
+    expect(missingVehicleMake.success).toBe(false);
+
+    const validVehicle = createReportSchema.safeParse({
+      ...basePayload,
+      category: 'vehicles',
+      reportType: 'stolen',
+      attributes: { vehicleType: 'Motorcycle', make: 'Yamaha', colour: 'Black' },
+    });
+    expect(validVehicle.success).toBe(true);
+  });
 });
 
 describe('2. Image Analysis Response Validation', () => {

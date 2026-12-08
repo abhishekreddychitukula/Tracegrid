@@ -152,6 +152,7 @@ export function SightingModal({
             value={location}
             onChange={setLocation}
             label="Observation Location"
+            required
           />
 
           <ImageUploader images={images} onChange={setImages} maxImages={2} />

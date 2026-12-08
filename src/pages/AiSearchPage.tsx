@@ -2,12 +2,14 @@ import React, { useState } from 'react';
 import { Briefcase, Car, PawPrint, Search, Sparkles } from 'lucide-react';
 import { CATEGORY_DEFINITIONS } from '@shared/categories.config';
 import type {
+  GeoLocation,
   ImageAnalysisResult,
   MatchResult,
   ReportCategory,
 } from '@shared/types';
 import { runAiSearchApi } from '@/services/api.service';
 import { useToast } from '@/context/ToastContext';
+import { MapLocationPicker } from '@/components/GoogleMapsWidgets';
 import { ImageUploader, type StagedImage } from '@/components/ImageUploader';
 import { MatchExplanationCard } from '@/components/MatchExplanationCard';
 import { EmptyState } from '@/components/States';
@@ -17,7 +19,12 @@ export function AiSearchPage() {
   const [category, setCategory] = useState<ReportCategory>('belongings');
   const [images, setImages] = useState<StagedImage[]>([]);
   const [description, setDescription] = useState('');
-  const [city, setCity] = useState('');
+  const [location, setLocation] = useState<GeoLocation>({
+    lat: 12.9716,
+    lng: 77.5946,
+    approximateLabel: '',
+  });
+  const [approxDateTime, setApproxDateTime] = useState('');
   const [searching, setSearching] = useState(false);
   const [analysis, setAnalysis] = useState<ImageAnalysisResult | null>(null);
   const [results, setResults] = useState<MatchResult[] | null>(null);
@@ -34,6 +41,15 @@ export function AiSearchPage() {
       return;
     }
 
+    if (location.approximateLabel.trim().length < 2) {
+      pushToast({
+        kind: 'error',
+        title: 'Location is required',
+        description: 'Please enter an approximate neighborhood, landmark, or city.',
+      });
+      return;
+    }
+
     setSearching(true);
     try {
       const primaryImg = images[0];
@@ -43,7 +59,12 @@ export function AiSearchPage() {
         imageBase64: primaryImg?.base64,
         mimeType: primaryImg?.mimeType,
         description: description.trim() || undefined,
-        city: city.trim() || undefined,
+        city: location.approximateLabel.trim(),
+        lat: location.lat,
+        lng: location.lng,
+        incidentAt: approxDateTime
+          ? new Date(approxDateTime).toISOString()
+          : undefined,
       });
       setAnalysis(res.analysis);
       setResults(res.results);
@@ -118,8 +139,8 @@ export function AiSearchPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <div className="md:col-span-2">
+        <div className="space-y-4">
+          <div>
             <label
               htmlFor="ai-search-desc"
               className="block text-sm font-semibold text-slate-800"
@@ -135,21 +156,35 @@ export function AiSearchPage() {
               className="input-field mt-1"
             />
           </div>
-          <div>
-            <label
-              htmlFor="ai-search-city"
-              className="block text-sm font-semibold text-slate-800"
-            >
-              Area / City (Optional)
-            </label>
-            <input
-              id="ai-search-city"
-              type="text"
-              value={city}
-              onChange={(e) => setCity(e.target.value)}
-              placeholder="e.g., Indiranagar"
-              className="input-field mt-1"
-            />
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="md:col-span-2">
+              <MapLocationPicker
+                value={location}
+                onChange={setLocation}
+                label="4. Search Area / Approximate Location"
+                required
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="ai-search-datetime"
+                className="block text-sm font-medium text-slate-700"
+              >
+                5. Approximate Date &amp; Time (Optional)
+              </label>
+              <input
+                id="ai-search-datetime"
+                type="datetime-local"
+                value={approxDateTime}
+                onChange={(e) => setApproxDateTime(e.target.value)}
+                className="input-field mt-1"
+              />
+              <p className="mt-1 text-xs text-slate-500">
+                Helps prioritise reports from a similar timeframe.
+              </p>
+            </div>
           </div>
         </div>
 

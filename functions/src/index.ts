@@ -95,9 +95,15 @@ const aiSearchBodySchema = z.object({
   imageBase64: z.string().max(10_000_000).optional(),
   mimeType: z.string().max(80).optional(),
   description: z.string().max(2000).optional(),
-  city: z.string().max(80).optional(),
-  lat: z.number().min(-90).max(90).optional(),
-  lng: z.number().min(-180).max(180).optional(),
+  city: z.string().trim().min(2, 'Approximate location is required for AI Search').max(120),
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+  incidentAt: z
+    .string()
+    .refine((val) => !Number.isNaN(Date.parse(val)), {
+      message: 'Valid approximate date and time required',
+    })
+    .optional(),
 });
 
 const router = express.Router();
@@ -179,14 +185,12 @@ router.post('/ai-search', async (req: Request, res: Response) => {
         description: `${data.description ?? ''} ${analysis?.summary ?? ''}`.trim(),
         tags: analysis?.suggestedTags ?? [],
         attributes: analysis?.attributes ?? {},
-        location:
-          typeof data.lat === 'number' && typeof data.lng === 'number'
-            ? {
-                lat: data.lat,
-                lng: data.lng,
-                approximateLabel: data.city ?? 'Search area',
-              }
-            : undefined,
+        location: {
+          lat: data.lat,
+          lng: data.lng,
+          approximateLabel: data.city,
+        },
+        incidentAt: data.incidentAt,
       },
       candidates,
       10,

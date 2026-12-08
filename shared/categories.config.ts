@@ -15,6 +15,7 @@ export interface AttributeFieldConfig {
   matchWeight: number;
   contradictionPenalty: number;
   requiredForMatching?: boolean;
+  required?: boolean;
 }
 
 export interface CategoryDefinition {
@@ -56,6 +57,7 @@ export const CATEGORY_DEFINITIONS: Record<ReportCategory, CategoryDefinition> = 
         matchWeight: 26,
         contradictionPenalty: 28,
         requiredForMatching: true,
+        required: true,
       },
       {
         key: 'colour',
@@ -64,6 +66,7 @@ export const CATEGORY_DEFINITIONS: Record<ReportCategory, CategoryDefinition> = 
         type: 'text',
         matchWeight: 18,
         contradictionPenalty: 16,
+        required: true,
       },
       {
         key: 'brand',
@@ -126,6 +129,7 @@ export const CATEGORY_DEFINITIONS: Record<ReportCategory, CategoryDefinition> = 
         matchWeight: 24,
         contradictionPenalty: 35,
         requiredForMatching: true,
+        required: true,
       },
       {
         key: 'make',
@@ -134,6 +138,7 @@ export const CATEGORY_DEFINITIONS: Record<ReportCategory, CategoryDefinition> = 
         type: 'text',
         matchWeight: 18,
         contradictionPenalty: 22,
+        required: true,
       },
       {
         key: 'model',
@@ -150,6 +155,7 @@ export const CATEGORY_DEFINITIONS: Record<ReportCategory, CategoryDefinition> = 
         type: 'text',
         matchWeight: 16,
         contradictionPenalty: 16,
+        required: true,
       },
       {
         key: 'visibleIdentifyingCharacteristics',
@@ -192,6 +198,7 @@ export const CATEGORY_DEFINITIONS: Record<ReportCategory, CategoryDefinition> = 
         matchWeight: 28,
         contradictionPenalty: 40,
         requiredForMatching: true,
+        required: true,
       },
       {
         key: 'breedIfIdentifiable',
@@ -208,6 +215,7 @@ export const CATEGORY_DEFINITIONS: Record<ReportCategory, CategoryDefinition> = 
         type: 'text',
         matchWeight: 18,
         contradictionPenalty: 18,
+        required: true,
       },
       {
         key: 'size',
@@ -217,6 +225,7 @@ export const CATEGORY_DEFINITIONS: Record<ReportCategory, CategoryDefinition> = 
         options: ['Small', 'Medium', 'Large', 'Extra Large'],
         matchWeight: 14,
         contradictionPenalty: 16,
+        required: true,
       },
       {
         key: 'distinctiveMarkings',

@@ -307,7 +307,10 @@ export function ReportWizardPage() {
           Create Unified Recovery Report
         </h1>
         <p className="text-sm text-slate-600">
-          One intelligent workflow adapts automatically to belongings, vehicles, and pets.
+          One intelligent workflow adapts automatically to belongings, vehicles, and pets.{' '}
+          <span className="font-medium text-slate-700">
+            Fields marked with <span className="text-rose-600">*</span> are mandatory.
+          </span>
         </p>
       </div>
 
@@ -323,7 +326,10 @@ export function ReportWizardPage() {
         {/* Step 1: Category & Report Type */}
         <section aria-labelledby="step1-heading" className="card space-y-5 p-6">
           <h2 id="step1-heading" className="text-base font-bold text-slate-900">
-            1. Category &amp; Report Classification
+            1. Category &amp; Report Classification{' '}
+            <span className="text-rose-600" aria-hidden="true">
+              *
+            </span>
           </h2>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -365,6 +371,9 @@ export function ReportWizardPage() {
             <div>
               <span className="block text-sm font-medium text-slate-700">
                 Report Type
+                <span className="ml-0.5 text-rose-600" aria-hidden="true">
+                  *
+                </span>
               </span>
               <div className="mt-2 flex flex-wrap gap-2">
                 {categoryDef.validReportTypes.map((t) => (
@@ -465,11 +474,15 @@ export function ReportWizardPage() {
           <div>
             <label htmlFor="report-title" className="block text-sm font-medium text-slate-700">
               Report Title
+              <span className="ml-0.5 text-rose-600" aria-hidden="true">
+                *
+              </span>
             </label>
             <input
               id="report-title"
               type="text"
               required
+              minLength={4}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder={
@@ -489,10 +502,14 @@ export function ReportWizardPage() {
               className="block text-sm font-medium text-slate-700"
             >
               Public Description
+              <span className="ml-0.5 text-rose-600" aria-hidden="true">
+                *
+              </span>
             </label>
             <textarea
               id="report-description"
               required
+              minLength={10}
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -509,10 +526,16 @@ export function ReportWizardPage() {
                   className="block text-xs font-semibold text-slate-700"
                 >
                   {field.label}
+                  {field.required && (
+                    <span className="ml-0.5 text-rose-600" aria-hidden="true">
+                      *
+                    </span>
+                  )}
                 </label>
                 {field.type === 'select' && field.options ? (
                   <select
                     id={`attr-${field.key}`}
+                    required={Boolean(field.required)}
                     value={attributes[field.key] || ''}
                     onChange={(e) =>
                       setAttributes((prev) => ({
@@ -533,6 +556,7 @@ export function ReportWizardPage() {
                   <input
                     id={`attr-${field.key}`}
                     type="text"
+                    required={Boolean(field.required)}
                     value={attributes[field.key] || ''}
                     onChange={(e) =>
                       setAttributes((prev) => ({
@@ -605,6 +629,7 @@ export function ReportWizardPage() {
             value={location}
             onChange={setLocation}
             label="Approximate Neighborhood / Landmark"
+            required
           />
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -614,6 +639,9 @@ export function ReportWizardPage() {
                 className="block text-sm font-medium text-slate-700"
               >
                 Date &amp; Time of Incident / Sighting
+                <span className="ml-0.5 text-rose-600" aria-hidden="true">
+                  *
+                </span>
               </label>
               <input
                 id="incident-time"

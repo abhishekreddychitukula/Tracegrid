@@ -1,5 +1,8 @@
 import { z } from 'zod';
-import { isValidReportTypeForCategory } from './categories.config.js';
+import {
+  CATEGORY_DEFINITIONS,
+  isValidReportTypeForCategory,
+} from './categories.config.js';
 import type { ReportCategory, ReportType } from './types.js';
 
 export const reportCategorySchema = z.enum(['belongings', 'vehicles', 'pets']);
@@ -92,6 +95,20 @@ export const createReportSchema = z
         path: ['verificationQuestions'],
         message: 'Verification questions apply only to lost, missing, or stolen reports',
       });
+    }
+
+    const catDef = CATEGORY_DEFINITIONS[data.category as ReportCategory];
+    for (const field of catDef.attributeFields) {
+      if (field.required) {
+        const val = data.attributes?.[field.key]?.trim();
+        if (!val) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['attributes', field.key],
+            message: `${field.label} is required`,
+          });
+        }
+      }
     }
   });
 

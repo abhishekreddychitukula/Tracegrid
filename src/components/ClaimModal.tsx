@@ -221,6 +221,7 @@ export function ClaimModal({
             value={location}
             onChange={setLocation}
             label={isFoundReport ? 'Where you lost it' : 'Where you found it'}
+            required
           />
 
           <ImageUploader images={images} onChange={setImages} maxImages={2} />
