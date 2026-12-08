@@ -93,8 +93,8 @@ export async function uploadImageToStorage(
   validateImageFile(file);
 
   const useInlineOnly =
-    (import.meta.env.USE_INLINE_IMAGES || import.meta.env.USE_INLINE_IMAGES) ===
-    "true";
+    (import.meta.env.USE_INLINE_IMAGES ||
+      import.meta.env.VITE_USE_INLINE_IMAGES) === 'true';
 
   if (storage && !useInlineOnly) {
     try {
