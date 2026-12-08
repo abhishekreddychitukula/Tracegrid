@@ -58,6 +58,17 @@ service cloud.firestore {
         && request.resource.data.category == resource.data.category
         && request.resource.data.reportType == resource.data.reportType
         && isValidStatus(request.resource.data.status)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status',
+          'title',
+          'description',
+          'tags',
+          'attributes',
+          'images',
+          'location',
+          'urgency',
+          'updatedAt'
+        ])
       );
 
       allow delete: if isAdmin();
@@ -97,7 +108,7 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Ownership claims — restricted to claimant, report owner, and admin
+    // Ownership claims — restricted to claimant, verified report owner, and admin
     match /claims/{claimId} {
       allow read: if isSignedIn() && (
         resource.data.claimantId == request.auth.uid
@@ -106,11 +117,22 @@ service cloud.firestore {
       );
       allow create: if isSignedIn()
         && request.resource.data.claimantId == request.auth.uid
+        && request.resource.data.reportId is string
+        && exists(/databases/$(database)/documents/reports/$(request.resource.data.reportId))
+        && request.resource.data.reportOwnerId == get(/databases/$(database)/documents/reports/$(request.resource.data.reportId)).data.reporterId
+        && request.resource.data.claimantId != request.resource.data.reportOwnerId
         && request.resource.data.status == 'pending';
-      allow update: if isSignedIn() && (
-        (resource.data.reportOwnerId == request.auth.uid
-          && request.resource.data.status in ['approved', 'rejected', 'escalated'])
-        || isAdmin()
+      allow update: if isAdmin() || (
+        isSignedIn()
+        && resource.data.reportOwnerId == request.auth.uid
+        && get(/databases/$(database)/documents/reports/$(resource.data.reportId)).data.reporterId == request.auth.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.status in ['approved', 'rejected', 'escalated']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status',
+          'reviewNotes',
+          'updatedAt'
+        ])
       );
       allow delete: if isAdmin();
     }
