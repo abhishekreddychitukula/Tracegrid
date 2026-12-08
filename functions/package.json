@@ -1,0 +1,30 @@
+{
+  "name": "tracegrid-functions",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "tsc",
+    "serve": "npm run build && firebase emulators:start --only functions",
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": "20"
+  },
+  "main": "lib/functions/src/index.js",
+  "dependencies": {
+    "@google/genai": "^0.14.1",
+    "cors": "^2.8.5",
+    "express": "^4.21.1",
+    "firebase-admin": "^13.0.1",
+    "firebase-functions": "^6.1.1",
+    "tracegrid": "file:..",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.0",
+    "@types/node": "^20.17.6",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.5"
+  }
+}
