@@ -1,6 +1,8 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
-import { cert, getApps, initializeApp } from 'firebase-admin/app';
+import { cert, getApps, initializeApp, type ServiceAccount } from 'firebase-admin/app';
 import { getAuth, type DecodedIdToken } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getMessaging } from 'firebase-admin/messaging';
@@ -35,18 +37,82 @@ import {
   updateReportStatusSafely,
 } from './services/recoveryOrchestrator.service.js';
 
-if (getApps().length === 0) {
-  const rawServiceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim();
-  if (rawServiceAccount) {
-    initializeApp({
-      credential: cert(JSON.parse(rawServiceAccount)),
-    });
-  } else {
-    initializeApp({
-      projectId: process.env.FIREBASE_PROJECT_ID || undefined,
-    });
+function resolveAdminInit(): {
+  projectId: string | undefined;
+  credentialMode: 'service_account_json' | 'service_account_file' | 'default_credentials';
+} {
+  let projectId =
+    process.env.FIREBASE_PROJECT_ID?.trim() ||
+    process.env.VITE_FIREBASE_PROJECT_ID?.trim() ||
+    process.env.GCLOUD_PROJECT?.trim();
+
+  if (!projectId) {
+    for (const rcPath of [
+      path.resolve(process.cwd(), '.firebaserc'),
+      path.resolve(process.cwd(), '../.firebaserc'),
+    ]) {
+      if (fs.existsSync(rcPath)) {
+        try {
+          const rc = JSON.parse(fs.readFileSync(rcPath, 'utf8')) as {
+            projects?: { default?: string };
+          };
+          if (rc.projects?.default) {
+            projectId = rc.projects.default;
+            break;
+          }
+        } catch {
+          // Ignore malformed .firebaserc
+        }
+      }
+    }
   }
+
+  const rawJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim();
+  if (rawJson) {
+    const parsed = JSON.parse(rawJson) as ServiceAccount & { project_id?: string };
+    if (getApps().length === 0) {
+      initializeApp({
+        credential: cert(parsed),
+        projectId: projectId || parsed.project_id,
+      });
+    }
+    return {
+      projectId: projectId || parsed.project_id,
+      credentialMode: 'service_account_json',
+    };
+  }
+
+  const keyFileCandidates = [
+    process.env.FIREBASE_SERVICE_ACCOUNT_PATH?.trim(),
+    path.resolve(process.cwd(), 'serviceAccountKey.json'),
+    path.resolve(process.cwd(), '../serviceAccountKey.json'),
+  ].filter((p): p is string => Boolean(p));
+
+  for (const keyPath of keyFileCandidates) {
+    if (fs.existsSync(keyPath)) {
+      const parsed = JSON.parse(fs.readFileSync(keyPath, 'utf8')) as ServiceAccount & {
+        project_id?: string;
+      };
+      if (getApps().length === 0) {
+        initializeApp({
+          credential: cert(parsed),
+          projectId: projectId || parsed.project_id,
+        });
+      }
+      return {
+        projectId: projectId || parsed.project_id,
+        credentialMode: 'service_account_file',
+      };
+    }
+  }
+
+  if (getApps().length === 0) {
+    initializeApp({ projectId: projectId || undefined });
+  }
+  return { projectId, credentialMode: 'default_credentials' };
 }
+
+export const adminInitInfo = resolveAdminInit();
 
 const db = getFirestore();
 const auth = getAuth();
@@ -76,8 +142,12 @@ async function requireAuth(
   try {
     req.user = await auth.verifyIdToken(token);
     next();
-  } catch {
-    res.status(401).json({ error: 'Invalid or expired authentication token.' });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Token verification failed';
+    console.error('[Auth] verifyIdToken failed:', msg);
+    res.status(401).json({
+      error: `Authentication verification failed: ${msg}`,
+    });
   }
 }
 
@@ -112,6 +182,8 @@ router.get('/health', (_req: Request, res: Response) => {
   res.json({
     ok: true,
     service: 'tracegrid-api',
+    projectId: adminInitInfo.projectId || null,
+    credentialMode: adminInitInfo.credentialMode,
     geminiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
     timestamp: new Date().toISOString(),
   });
